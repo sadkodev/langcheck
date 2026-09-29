@@ -34,6 +34,11 @@ demo-spell:
 demo-interactive:
     cargo run -p langcheck-cli -- -i
 
+# Interactive session with the optional nlprule + Hunspell backends.
+# Fetch assets first: just assets
+demo-interactive-full:
+    cargo run -p langcheck-cli --features "nlprule hunspell" -- --spell --nlprule -i
+
 # Everything CI runs.
 check: fmt-check lint test
 

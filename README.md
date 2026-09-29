@@ -110,8 +110,20 @@ lang-check> c'est tres bien
 lang-check> :quit
 ```
 
-In-session commands: `:help`, `:lang <code>`, `:lang auto`, `:spell on|off`,
+In-session commands: `:help`, `:status`, `:lang <code>`, `:lang auto`, `:spell on|off`,
 `:nlprule on|off` (when compiled in), `:quit`. Line history is kept in memory.
+
+> Without the optional features, only the deterministic rules run, so most
+> spelling/grammar mistakes will not be flagged. To use the full engine in the
+> REPL:
+>
+> ```bash
+> scripts/fetch-assets.sh
+> cargo run -p langcheck-cli --features "nlprule hunspell" -- --spell --nlprule -i
+> # or: just demo-interactive-full
+> ```
+>
+> `:status` shows which backends are active and which features are compiled in.
 
 ## Design
 

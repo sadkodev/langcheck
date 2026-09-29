@@ -237,18 +237,31 @@ impl Session {
                 diagnostics.extend(checker.check(document));
                 return Ok(());
             }
+
+            let key = format!("spell:{}", document.language.code());
+            if self.warned.insert(key, ()).is_none() {
+                eprintln!(
+                    "warning: no Hunspell dictionary for '{}' under packs/lang-{}/lexicon; \
+                     run `scripts/fetch-assets.sh`. Continuing without spell checking.",
+                    document.language,
+                    document.language.code()
+                );
+            }
+            Ok(())
         }
 
-        let key = format!("spell:{}", document.language.code());
-        if self.warned.insert(key, ()).is_none() {
-            eprintln!(
-                "warning: no Hunspell dictionary for '{}' under packs/lang-{}/lexicon; \
-                 run `scripts/fetch-assets.sh`. Continuing without spell checking.",
-                document.language,
-                document.language.code()
-            );
+        #[cfg(not(feature = "hunspell"))]
+        {
+            let _ = document;
+            let key = "spell:feature".to_string();
+            if self.warned.insert(key, ()).is_none() {
+                eprintln!(
+                    "warning: spell checking requires the `hunspell` feature; \
+                     rebuild with `--features hunspell`. Continuing without spell checking."
+                );
+            }
+            Ok(())
         }
-        Ok(())
     }
 
     /// Returns the cached Hunspell checker for `language`, if available.
@@ -383,6 +396,7 @@ fn run_repl(session: &mut Session) -> Result<()> {
         rustyline::DefaultEditor::new().context("failed to start interactive editor")?;
     let languages = supported_languages(&session.packs);
     println!("lang-check interactive — languages: {languages}; type :help for commands.");
+    println!("{}", backend_status(session));
 
     loop {
         match editor.readline("lang-check> ") {
@@ -443,18 +457,9 @@ fn handle_command(session: &mut Session, command: &str) -> bool {
                 None => println!("language: auto-detect"),
             },
         },
-        "spell" | "s" => match argument {
-            Some("on") => {
-                session.spell = true;
-                println!("spell checking: on");
-            }
-            Some("off") => {
-                session.spell = false;
-                println!("spell checking: off");
-            }
-            _ => println!("spell checking: {}", on_off(session.spell)),
-        },
+        "spell" | "s" => set_spell(session, argument),
         "nlprule" | "n" => set_nlprule(session, argument),
+        "status" => println!("{}", backend_status(session)),
         other => println!("unknown command: :{other} (try :help)"),
     }
     false
@@ -480,10 +485,60 @@ fn set_nlprule(_session: &mut Session, _argument: Option<&str>) {
     println!("nlprule is not compiled in (build with --features nlprule)");
 }
 
+/// Toggles spell checking, warning when the backend is not compiled in.
+fn set_spell(session: &mut Session, argument: Option<&str>) {
+    match argument {
+        Some("on") => {
+            session.spell = true;
+            if !cfg!(feature = "hunspell") && session.wordlist.is_none() {
+                println!(
+                    "spell checking: on (note: this build lacks the `hunspell` feature; \
+                     rebuild with --features hunspell)"
+                );
+            } else {
+                println!("spell checking: on");
+            }
+        }
+        Some("off") => {
+            session.spell = false;
+            println!("spell checking: off");
+        }
+        _ => println!("spell checking: {}", on_off(session.spell)),
+    }
+}
+
+/// One-line summary of the active backends and compiled-in features.
+fn backend_status(session: &Session) -> String {
+    let spell = if session.spell {
+        if session.wordlist.is_some() {
+            "on (wordlist)"
+        } else if cfg!(feature = "hunspell") {
+            "on"
+        } else {
+            "on (unavailable: no hunspell feature)"
+        }
+    } else {
+        "off"
+    };
+
+    #[cfg(feature = "nlprule")]
+    let nlprule = if session.nlprule { "on" } else { "off" };
+    #[cfg(not(feature = "nlprule"))]
+    let nlprule = "off (not compiled)";
+
+    format!(
+        "backends: rules=on spell={spell} nlprule={nlprule}\n\
+         features: hunspell={} nlprule={}",
+        cfg!(feature = "hunspell"),
+        cfg!(feature = "nlprule"),
+    )
+}
+
 fn print_help() {
     println!(
         "commands:\n\
          \x20 :help              show this help\n\
+         \x20 :status            show active backends and features\n\
          \x20 :lang <code>       fix the language (en, fr, es, ...)\n\
          \x20 :lang auto         detect the language per line\n\
          \x20 :spell on|off      toggle spell checking\n\
