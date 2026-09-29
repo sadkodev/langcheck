@@ -1,6 +1,6 @@
-//! Optional extension points: spelling and semantics.
+//! Optional extension points: spelling, semantics and language detection.
 
-use crate::{Diagnostic, Document};
+use crate::{Diagnostic, Document, LanguageId};
 
 /// A spell checker for a single language.
 ///
@@ -15,6 +15,16 @@ pub trait SpellChecker: Send + Sync {
 
     /// Suggested corrections for a misspelled `word`, best first.
     fn suggest(&self, word: &str) -> Vec<String>;
+}
+
+/// Detects the language of a piece of text.
+///
+/// The core defines the interface only. The default implementation lives in
+/// `langcheck-lang` (backed by a language detector), keeping `langcore` free of
+/// model dependencies.
+pub trait LanguageDetector: Send + Sync {
+    /// Returns the most likely language of `text`, or `None` if undetermined.
+    fn detect(&self, text: &str) -> Option<LanguageId>;
 }
 
 /// The optional semantic layer (L4).

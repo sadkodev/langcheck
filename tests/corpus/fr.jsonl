@@ -1,0 +1,13 @@
+{"lang":"fr","text":"c'est tres bien","expect":[{"start":6,"end":10,"to":"très"}]}
+{"lang":"fr","text":"il est ete la","expect":[{"start":7,"end":10,"to":"été"}]}
+{"lang":"fr","text":"voila la maison","expect":[{"start":0,"end":5,"to":"voilà"}]}
+{"lang":"fr","text":"le ami est la","expect":[{"start":0,"end":6,"to":"l'ami"}]}
+{"lang":"fr","text":"je vois le homme","expect":[{"start":8,"end":16,"to":"l'homme"}]}
+{"lang":"fr","text":"je vais a Paris","expect":[{"start":8,"end":9,"to":"à"}]}
+{"lang":"fr","text":"il a mange","expect":[]}
+{"lang":"fr","text":"l'ami est là","expect":[]}
+{"lang":"fr","text":"c'est très bien","expect":[]}
+{"lang":"fr","text":"je vais à Paris","expect":[]}
+{"lang":"fr","text":"le chat  dort","expect":[{"start":7,"end":9,"to":" "}]}
+{"lang":"fr","text":"la couleur de l'amour est belle","expect":[]}
+{"lang":"fr","text":"la ville de Pariss est belle","expect":[{"start":12,"end":18,"to":"Paris"}]}

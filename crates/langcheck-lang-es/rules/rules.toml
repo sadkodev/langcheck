@@ -1,0 +1,33 @@
+# Spanish pack rules (data-driven subset).
+#
+# These tokens are never valid Spanish words on their own; contextual accents
+# (`el/él`, `mas/más`, `tu/tú`) need POS context and are deferred to a later
+# iteration.
+
+[[phrase]]
+id = "es/typography/double-space"
+message = "Elimina el espacio duplicado."
+kind = "punctuation"
+from = "  "
+to = " "
+
+[[token]]
+id = "es/spelling/dia"
+message = "« dia » se escribe « día »."
+kind = "spelling"
+from = "dia"
+to = "día"
+
+[[token]]
+id = "es/spelling/aqui"
+message = "« aqui » se escribe « aquí »."
+kind = "spelling"
+from = "aqui"
+to = "aquí"
+
+[[token]]
+id = "es/spelling/asi"
+message = "« asi » se escribe « así »."
+kind = "spelling"
+from = "asi"
+to = "así"

@@ -1,0 +1,30 @@
+[package]
+name = "langcheck-langs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "All built-in language packs for langcheck."
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = ["detect"]
+detect = ["langcheck-lang/detect"]
+
+[dependencies]
+langcore = { workspace = true }
+langcheck-lang = { workspace = true }
+langcheck-lang-en = { workspace = true }
+langcheck-lang-fr = { workspace = true }
+langcheck-lang-es = { workspace = true }
+
+[dev-dependencies]
+criterion = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[[bench]]
+name = "pipeline"
+harness = false

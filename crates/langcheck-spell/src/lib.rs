@@ -12,6 +12,12 @@
 use langcore::{Diagnostic, Document, Engine, LanguageId, LintKind, Span, Suggestion};
 use std::collections::HashSet;
 
+#[cfg(feature = "hunspell")]
+mod hunspell;
+
+#[cfg(feature = "hunspell")]
+pub use hunspell::{HunspellError, HunspellSpellChecker};
+
 pub use langcore::SpellChecker;
 
 /// A word-list based spell checker.
@@ -30,16 +36,6 @@ impl WordListSpellChecker {
             language,
             words: words.into_iter().map(|w| w.to_lowercase()).collect(),
         }
-    }
-
-    /// Creates a checker with a small built-in vocabulary (English by default).
-    pub fn builtin(language: LanguageId) -> Self {
-        let words = match language {
-            LanguageId::En => BUILTIN_EN,
-            LanguageId::Fr => BUILTIN_FR,
-            LanguageId::Es => BUILTIN_ES,
-        };
-        Self::from_words(language, words.iter().map(|s| s.to_string()))
     }
 
     /// Loads a newline-separated word list from a string.
@@ -129,22 +125,11 @@ fn levenshtein(a: &str, b: &str) -> usize {
     previous[b.len()]
 }
 
-const BUILTIN_EN: &[&str] = &[
-    "the", "a", "an", "is", "are", "was", "were", "be", "car", "blue", "red", "green", "house",
-    "dog", "cat", "man", "woman", "child", "and", "or", "but", "hello", "world", "word", "text",
-    "color", "colour", "big", "small", "fast", "slow",
-];
-
+#[cfg(test)]
 const BUILTIN_FR: &[&str] = &[
     "le", "la", "les", "un", "une", "des", "est", "sont", "voiture", "bleue", "bleu", "maison",
     "chien", "chat", "homme", "femme", "enfant", "et", "ou", "mais", "bonjour", "monde", "mot",
     "texte", "couleur", "grand", "petit", "rapide", "lent", "café", "thé",
-];
-
-const BUILTIN_ES: &[&str] = &[
-    "el", "la", "los", "las", "un", "una", "es", "son", "coche", "azul", "casa", "perro", "gato",
-    "hombre", "mujer", "niño", "y", "o", "pero", "hola", "mundo", "palabra", "texto", "color",
-    "grande", "pequeño", "rápido", "lento",
 ];
 
 #[cfg(test)]
@@ -155,10 +140,10 @@ mod tests {
     #[test]
     fn flags_typo_and_suggests() {
         let checker = WordListSpellChecker::from_words(
-            LanguageId::En,
+            LanguageId::EN,
             ["hello", "world"].iter().map(|s| s.to_string()),
         );
-        let doc = Document::new("helo world", LanguageId::En);
+        let doc = Document::new("helo world", LanguageId::EN);
         let diags = checker.check(&doc);
         assert_eq!(diags.len(), 1);
         assert_eq!(diags[0].suggestions[0].value, "hello");
@@ -166,8 +151,34 @@ mod tests {
 
     #[test]
     fn accepts_known_words() {
-        let checker = WordListSpellChecker::builtin(LanguageId::Fr);
-        let doc = Document::new("le café", LanguageId::Fr);
+        let checker = WordListSpellChecker::from_words(
+            LanguageId::FR,
+            BUILTIN_FR.iter().map(|s| s.to_string()),
+        );
+        let doc = Document::new("le café", LanguageId::FR);
         assert!(checker.check(&doc).is_empty());
+    }
+
+    #[cfg(feature = "hunspell")]
+    #[test]
+    fn hunspell_checks_and_suggests() {
+        let aff = "SET UTF-8\nTRY esianrtolcdugmphbyfvkwzESIANRTOLCDUGMPHBYFVKWZ'\n";
+        let dic = "3\nhello\nworld\ncat\n";
+        let checker = HunspellSpellChecker::from_strings(LanguageId::EN, aff, dic).unwrap();
+        assert!(checker.is_correct("hello"));
+        assert!(!checker.is_correct("helo"));
+
+        let doc = Document::new("helo world", LanguageId::EN);
+        let diags = checker.check(&doc);
+        assert_eq!(diags.len(), 1);
+        assert!(diags[0].suggestions.iter().any(|s| s.value == "hello"));
+    }
+
+    #[cfg(feature = "hunspell")]
+    #[test]
+    fn hunspell_missing_dir_is_none() {
+        let result =
+            HunspellSpellChecker::load_from_dir(LanguageId::EN, "/nonexistent/dictionary/dir");
+        assert!(matches!(result, Ok(None)));
     }
 }

@@ -1,7 +1,7 @@
 //! A tokenized document: tokens plus optional POS tags.
 
 use crate::{
-    BasicTagger, LanguageId, Pos, SimpleTokenizer, Span, Tagger, Token, TokenKind, Tokenizer,
+    LanguageId, NoopTagger, Pos, SimpleTokenizer, Span, Tagger, Token, TokenKind, Tokenizer,
 };
 
 /// A tokenized view over a piece of text.
@@ -18,11 +18,34 @@ pub struct Document {
 }
 
 impl Document {
-    /// Builds a document using the [`SimpleTokenizer`] and [`BasicTagger`].
+    /// Builds a document using the [`SimpleTokenizer`] and a neutral tagger.
+    ///
+    /// Language packs produce a better-tagged document via their
+    /// `document` method; this constructor keeps the core usable on its own
+    /// (and without embedding any language data).
     pub fn new(source: impl Into<String>, language: LanguageId) -> Self {
+        Self::with_tagger(source, language, &NoopTagger)
+    }
+
+    /// Builds a document using the given [`Tokenizer`] and [`Tagger`].
+    pub fn with_tagger(
+        source: impl Into<String>,
+        language: LanguageId,
+        tagger: &dyn Tagger,
+    ) -> Self {
+        Self::with_tokenizer(source, language, &SimpleTokenizer, tagger)
+    }
+
+    /// Builds a document using explicit tokenizer and tagger implementations.
+    pub fn with_tokenizer(
+        source: impl Into<String>,
+        language: LanguageId,
+        tokenizer: &dyn Tokenizer,
+        tagger: &dyn Tagger,
+    ) -> Self {
         let source = source.into();
-        let tokens = SimpleTokenizer.tokenize(&source);
-        let tags = BasicTagger.tag(&tokens, language);
+        let tokens = tokenizer.tokenize(&source);
+        let tags = tagger.tag(&tokens, language);
         Self {
             source,
             language,

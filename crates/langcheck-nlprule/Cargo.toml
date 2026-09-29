@@ -1,0 +1,21 @@
+[package]
+name = "langcheck-nlprule"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Optional nlprule (LanguageTool) GEC integration for langcheck."
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = []
+# Enable the `nlprule` backend. Keeps the LGPL binaries and the heavy dependency
+# strictly opt-in and isolated from the permissive core.
+nlprule = ["dep:nlprule"]
+
+[dependencies]
+langcore = { workspace = true }
+thiserror = { workspace = true }
+nlprule = { workspace = true, optional = true }

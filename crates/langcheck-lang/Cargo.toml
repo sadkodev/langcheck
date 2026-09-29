@@ -1,0 +1,23 @@
+[package]
+name = "langcheck-lang"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Language pack trait, data-driven rule loading and language detection."
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = ["detect"]
+# Backs [`langcheck_lang::LinguaDetector`] with the `lingua` crate (EN/FR/ES
+# models only). Off keeps the crate free of the detection dependency.
+detect = ["dep:lingua"]
+
+[dependencies]
+langcore = { workspace = true }
+langcheck-rules = { workspace = true }
+thiserror = { workspace = true }
+
+lingua = { version = "1.8", default-features = false, features = ["english", "french", "spanish"], optional = true }

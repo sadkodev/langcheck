@@ -1,0 +1,7 @@
+{"lang":"es","text":"el dia esta aqui","expect":[{"start":3,"end":6,"to":"día"},{"start":12,"end":16,"to":"aquí"}]}
+{"lang":"es","text":"asi es la vida","expect":[{"start":0,"end":3,"to":"así"}]}
+{"lang":"es","text":"el día está aquí","expect":[]}
+{"lang":"es","text":"así es la vida","expect":[]}
+{"lang":"es","text":"hola  mundo","expect":[{"start":4,"end":6,"to":" "}]}
+{"lang":"es","text":"hola mundo","expect":[]}
+{"lang":"es","text":"una platanfroma de mis suenos","expect":[{"start":4,"end":15,"to":"plataforma"}]}

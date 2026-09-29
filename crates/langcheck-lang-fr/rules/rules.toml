@@ -1,0 +1,40 @@
+# French pack rules (data-driven subset).
+#
+# Only replacements where `from` is never a valid French word are safe at the
+# token level. Context-dependent accents (a/à, ou/où, la/là) need POS context and
+# live in `src/lib.rs`.
+
+[[phrase]]
+id = "fr/typography/double-space"
+message = "Supprimez l'espace en trop."
+kind = "punctuation"
+from = "  "
+to = " "
+
+[[token]]
+id = "fr/spelling/tres"
+message = "« tres » s'écrit « très »."
+kind = "spelling"
+from = "tres"
+to = "très"
+
+[[token]]
+id = "fr/spelling/ete"
+message = "« ete » s'écrit « été » (participe passé)."
+kind = "spelling"
+from = "ete"
+to = "été"
+
+[[token]]
+id = "fr/spelling/voila"
+message = "« voila » s'écrit « voilà »."
+kind = "spelling"
+from = "voila"
+to = "voilà"
+
+[[token]]
+id = "fr/spelling/ca"
+message = "« ca » peut s'écrire « ça »."
+kind = "spelling"
+from = "ca"
+to = "ça"

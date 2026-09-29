@@ -9,8 +9,12 @@ description = "Hunspell-compatible spell checking for langcheck."
 keywords.workspace = true
 categories.workspace = true
 
+[features]
+default = []
+# Hunspell support via `spellbook` (MPL-2.0). Off by default.
+hunspell = ["dep:spellbook"]
+
 [dependencies]
 langcore = { workspace = true }
-
-# Planned: Hunspell support via `spellbook` (MPL-2.0) once dictionaries ship.
-# spellbook = { workspace = true }
+thiserror = { workspace = true }
+spellbook = { workspace = true, optional = true }

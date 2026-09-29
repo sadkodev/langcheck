@@ -16,19 +16,17 @@ pub struct PhraseRule {
 }
 
 impl PhraseRule {
-    /// Creates a phrase rule. The language is derived from the rule id prefix
-    /// (`en/`, `fr/`, `es/`); unknown prefixes default to English.
+    /// Creates a phrase rule for an explicit `language`.
     pub fn new(
         id: impl Into<String>,
         message: impl Into<String>,
         kind: LintKind,
+        language: LanguageId,
         from: impl Into<String>,
         to: impl Into<String>,
     ) -> Self {
-        let id = id.into();
-        let language = language_from_id(&id);
         Self {
-            id,
+            id: id.into(),
             message: message.into(),
             kind,
             from: from.into(),
@@ -41,14 +39,6 @@ impl PhraseRule {
     pub fn with_language(mut self, language: LanguageId) -> Self {
         self.language = language;
         self
-    }
-}
-
-pub(crate) fn language_from_id(id: &str) -> LanguageId {
-    match id.split('/').next() {
-        Some("fr") => LanguageId::Fr,
-        Some("es") => LanguageId::Es,
-        _ => LanguageId::En,
     }
 }
 

@@ -1,0 +1,30 @@
+[package]
+name = "langcheck-eval"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "End-to-end evaluation harness and corpus for langcheck."
+keywords.workspace = true
+categories.workspace = true
+
+[[bin]]
+name = "lang-check-eval"
+path = "src/main.rs"
+
+[features]
+default = ["detect"]
+detect = ["langcheck-langs/detect"]
+# Include the optional Hunspell spell checker when assets are present.
+hunspell = ["langcheck-spell/hunspell"]
+
+[dependencies]
+langcore = { workspace = true }
+langcheck-rules = { workspace = true }
+langcheck-spell = { workspace = true }
+langcheck-lang = { workspace = true }
+langcheck-langs = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }

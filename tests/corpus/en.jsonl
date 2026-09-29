@@ -1,0 +1,10 @@
+{"lang":"en","text":"the car blue","expect":[{"start":4,"end":12,"to":"blue car"}]}
+{"lang":"en","text":"a house big","expect":[{"start":2,"end":11,"to":"big house"}]}
+{"lang":"en","text":"I saw the dog big","expect":[{"start":10,"end":17,"to":"big dog"}]}
+{"lang":"en","text":"the blue car","expect":[]}
+{"lang":"en","text":"a big house","expect":[]}
+{"lang":"en","text":"I saw the big dog","expect":[]}
+{"lang":"en","text":"hello  world","expect":[{"start":5,"end":7,"to":" "}]}
+{"lang":"en","text":"hello world","expect":[]}
+{"lang":"en","text":"teh car is blue","expect":[{"start":0,"end":3,"to":"the"}]}
+{"lang":"en","text":"the car is blue","expect":[]}

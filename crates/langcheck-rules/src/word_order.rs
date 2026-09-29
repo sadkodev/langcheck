@@ -4,99 +4,59 @@
 //! The flagship rule flags Romance-style adjective placement in English
 //! (`the car blue` → `the blue car`), a very common L1-interference error for
 //! French/Spanish speakers.
+//!
+//! The rule is **parameterized** by the language and the adjective lexicon, so
+//! the generic engine stays free of any hardcoded language data.
+
+use std::collections::HashSet;
 
 use langcore::{Diagnostic, Document, Engine, LanguageId, LintKind, Pos, Rule, Span, Suggestion};
 
-/// The set of words treated as adjectives by the word-order rules.
-///
-/// A curated, dependency-free list is enough for a PoC; language packs can
-/// replace it with a full lexicon later.
-const ENGLISH_ADJECTIVES: &[&str] = &[
-    "blue",
-    "red",
-    "green",
-    "yellow",
-    "black",
-    "white",
-    "grey",
-    "gray",
-    "brown",
-    "orange",
-    "pink",
-    "purple",
-    "big",
-    "small",
-    "large",
-    "little",
-    "huge",
-    "tiny",
-    "tall",
-    "short",
-    "long",
-    "old",
-    "new",
-    "young",
-    "good",
-    "bad",
-    "happy",
-    "sad",
-    "angry",
-    "bright",
-    "dark",
-    "light",
-    "heavy",
-    "fast",
-    "slow",
-    "hot",
-    "cold",
-    "warm",
-    "cool",
-    "easy",
-    "hard",
-    "rich",
-    "poor",
-    "clean",
-    "dirty",
-    "nice",
-    "pretty",
-    "beautiful",
-    "ugly",
-    "strong",
-    "weak",
-    "smart",
-    "funny",
-    "quiet",
-    "loud",
-    "sweet",
-    "sour",
-    "fresh",
-];
-
-fn is_adjective(word: &str) -> bool {
-    ENGLISH_ADJECTIVES.contains(&word.to_lowercase().as_str())
-}
-
 /// A rule that flags `DET NOUN ADJ` and rewrites it as `DET ADJ NOUN`.
 pub struct WordOrderRule {
-    id: &'static str,
-    message: &'static str,
+    id: String,
+    message: String,
     language: LanguageId,
+    adjectives: HashSet<String>,
 }
 
 impl WordOrderRule {
-    /// The English "adjective before noun" rule.
-    pub fn adjective_before_noun() -> Self {
+    /// Builds an adjective-before-noun rule for `language`.
+    ///
+    /// `adjectives` is the pack-provided lexicon of adjectives recognized by the
+    /// rule (case-insensitive). `message` is the pack-provided explanation.
+    pub fn adjective_before_noun(
+        language: LanguageId,
+        adjectives: impl IntoIterator<Item = impl Into<String>>,
+    ) -> Self {
         Self {
-            id: "en/word-order/adjective-placement",
-            message: "In English, adjectives usually come before the noun they modify.",
-            language: LanguageId::En,
+            id: format!("{}/word-order/adjective-placement", language.code()),
+            message: format!(
+                "In {}, adjectives usually come before the noun they modify.",
+                language.name()
+            ),
+            language,
+            adjectives: adjectives
+                .into_iter()
+                .map(|word| word.into().to_lowercase())
+                .collect(),
         }
+    }
+
+    /// Overrides the human-readable message.
+    pub fn with_message(mut self, message: impl Into<String>) -> Self {
+        self.message = message.into();
+        self
+    }
+
+    fn is_adjective(&self, word: &str) -> bool {
+        self.adjectives.contains(&word.to_lowercase())
     }
 }
 
 impl Rule for WordOrderRule {
     fn id(&self) -> &str {
-        self.id
+        &self.id
     }
 
     fn language(&self) -> LanguageId {
@@ -120,7 +80,7 @@ impl Rule for WordOrderRule {
                 continue;
             }
             let adjective = document.tokens[adj_idx].text.clone();
-            if !is_adjective(&adjective) {
+            if !self.is_adjective(&adjective) {
                 continue;
             }
 
@@ -140,9 +100,9 @@ impl Rule for WordOrderRule {
 
             diagnostics.push(
                 Diagnostic::new(
-                    self.id,
+                    &self.id,
                     span,
-                    self.message,
+                    &self.message,
                     LintKind::WordOrder,
                     Engine::Rules,
                 )

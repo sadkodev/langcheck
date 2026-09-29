@@ -13,13 +13,29 @@ categories.workspace = true
 name = "lang-check"
 path = "src/main.rs"
 
+[features]
+default = []
+# Forwarded to `langcheck-nlprule`; off by default (offline, permissive build).
+nlprule = ["langcheck-nlprule/nlprule"]
+# Hunspell spell checking via `langcheck-spell`; off by default.
+hunspell = ["langcheck-spell/hunspell"]
+
 [dependencies]
 langcore = { workspace = true }
 langcheck-rules = { workspace = true }
 langcheck-spell = { workspace = true }
+langcheck-nlprule = { workspace = true }
+langcheck-lang = { workspace = true }
+langcheck-langs = { workspace = true }
 langcheck-ai = { workspace = true }
 
 clap = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 anyhow = { workspace = true }
+
+[dev-dependencies]
+jsonschema = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+langcheck-langs = { workspace = true }

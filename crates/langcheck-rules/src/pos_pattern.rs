@@ -44,18 +44,17 @@ pub struct PosPatternRule {
 }
 
 impl PosPatternRule {
-    /// Creates a POS-pattern rule.
+    /// Creates a POS-pattern rule for `language`.
     pub fn new(
         id: impl Into<String>,
         message: impl Into<String>,
         kind: LintKind,
+        language: LanguageId,
         pattern: PosPattern,
         rewrite: impl Fn(&[String]) -> Option<String> + Send + Sync + 'static,
     ) -> Self {
-        let id = id.into();
-        let language = super::phrase::language_from_id(&id);
         Self {
-            id,
+            id: id.into(),
             message: message.into(),
             kind,
             pattern,

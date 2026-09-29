@@ -1,0 +1,15 @@
+[package]
+name = "langcheck-lang-fr"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "French language pack for langcheck."
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+langcore = { workspace = true }
+langcheck-rules = { workspace = true }
+langcheck-lang = { workspace = true }

@@ -9,8 +9,8 @@
 
 #![forbid(unsafe_code)]
 
-use langcheck_rules::all_rules;
-use langcore::{detect_language, Document, LanguageId, RuleSet};
+use langcheck_langs::{all_rules, detector, registry};
+use langcore::{LanguageId, RuleSet};
 
 /// Checks `text` and returns diagnostics as a JSON string.
 ///
@@ -19,9 +19,20 @@ use langcore::{detect_language, Document, LanguageId, RuleSet};
 pub fn check_to_json(text: &str, lang: Option<&str>) -> String {
     let language = lang
         .and_then(|code| code.parse::<LanguageId>().ok())
-        .unwrap_or_else(|| detect_language(text));
+        .or_else(|| detector().and_then(|detector| detector.detect(text)))
+        .unwrap_or(LanguageId::EN);
 
-    let document = Document::new(text, language);
+    let packs = registry();
+    let document = match packs.get(language) {
+        Some(pack) => pack.document(text),
+        None => {
+            // Unknown language: fall back to the English pack's document.
+            let english = packs
+                .get(LanguageId::EN)
+                .expect("English pack is registered");
+            english.document(text)
+        }
+    };
     let rules: RuleSet = all_rules();
     let diagnostics = rules.check(&document);
 

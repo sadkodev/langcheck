@@ -12,3 +12,6 @@ categories.workspace = true
 [dependencies]
 serde = { workspace = true }
 unicode-segmentation = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

@@ -32,3 +32,23 @@ demo-spell:
 
 # Everything CI runs.
 check: fmt-check lint test
+
+# Fetch optional nlprule + Hunspell assets (git-ignored).
+assets:
+    bash scripts/fetch-assets.sh
+
+# Test including the optional backends.
+test-all:
+    cargo test --workspace --features "langcheck-cli/nlprule langcheck-cli/hunspell langcheck-spell/hunspell langcheck-nlprule/nlprule"
+
+# L0–L3 benchmark smoke.
+bench:
+    cargo bench -p langcheck-langs -- --test
+
+# End-to-end evaluation over the curated corpus (rules only).
+eval:
+    cargo run -p langcheck-eval -- --corpus tests/corpus
+
+# End-to-end evaluation including the Hunspell layer.
+eval-hunspell:
+    cargo run -p langcheck-eval --features hunspell -- --corpus tests/corpus

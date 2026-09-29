@@ -6,6 +6,7 @@ Cargo.lock.orig
 *.bin
 *.onnx
 /packs/*/lexicon/
+/packs/*/nlprule/
 /crates/langcheck-cli/data/
 /downloads/
 

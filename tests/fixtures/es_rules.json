@@ -1,0 +1,28 @@
+{
+  "language": "es",
+  "cases": [
+    {
+      "input": "el dia esta aqui",
+      "expect_rule": "es/spelling/dia",
+      "expect_suggestion": "día"
+    },
+    {
+      "input": "el dia esta aqui",
+      "expect_rule": "es/spelling/aqui",
+      "expect_suggestion": "aquí"
+    },
+    {
+      "input": "asi es la vida",
+      "expect_rule": "es/spelling/asi",
+      "expect_suggestion": "así"
+    },
+    {
+      "input": "el día está aquí",
+      "expect_rule": null
+    },
+    {
+      "input": "así es la vida",
+      "expect_rule": null
+    }
+  ]
+}

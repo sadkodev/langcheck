@@ -1,5 +1,7 @@
 //! Rules and rule sets.
 
+use std::sync::Arc;
+
 use crate::{Diagnostic, Document, LanguageId};
 
 /// A stateless, deterministic check that produces zero or more [`Diagnostic`]s.
@@ -18,9 +20,12 @@ pub trait Rule: Send + Sync {
 }
 
 /// An ordered collection of [`Rule`]s.
-#[derive(Default)]
+///
+/// Rules are held behind [`Arc`] so a rule set can be cheaply cloned into another
+/// set (e.g. when a registry flattens per-pack rule sets).
+#[derive(Default, Clone)]
 pub struct RuleSet {
-    rules: Vec<Box<dyn Rule>>,
+    rules: Vec<Arc<dyn Rule>>,
 }
 
 impl RuleSet {
@@ -31,12 +36,17 @@ impl RuleSet {
 
     /// Registers a rule.
     pub fn push(&mut self, rule: impl Rule + 'static) {
-        self.rules.push(Box::new(rule));
+        self.rules.push(Arc::new(rule));
+    }
+
+    /// Registers a shared rule.
+    pub fn push_shared(&mut self, rule: Arc<dyn Rule>) {
+        self.rules.push(rule);
     }
 
     /// Registers a boxed rule.
     pub fn push_boxed(&mut self, rule: Box<dyn Rule>) {
-        self.rules.push(rule);
+        self.rules.push(Arc::from(rule));
     }
 
     /// Number of registered rules.
@@ -49,8 +59,18 @@ impl RuleSet {
         self.rules.is_empty()
     }
 
-    /// Consumes the set, returning its boxed rules.
-    pub fn into_vec(self) -> Vec<Box<dyn Rule>> {
+    /// The registered rules.
+    pub fn rules(&self) -> &[Arc<dyn Rule>] {
+        &self.rules
+    }
+
+    /// Clones this set's rules into `into`.
+    pub fn extend_into(&self, into: &mut RuleSet) {
+        into.rules.extend(self.rules.iter().cloned());
+    }
+
+    /// Consumes the set, returning its rules.
+    pub fn into_vec(self) -> Vec<Arc<dyn Rule>> {
         self.rules
     }
 

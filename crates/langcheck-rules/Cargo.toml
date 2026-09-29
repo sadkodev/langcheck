@@ -12,3 +12,4 @@ categories.workspace = true
 [dependencies]
 langcore = { workspace = true }
 serde = { workspace = true }
+toml = { workspace = true }

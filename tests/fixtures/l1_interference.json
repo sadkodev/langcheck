@@ -1,0 +1,60 @@
+{
+  "cases": [
+    {
+      "target_language": "en",
+      "transfer_from": "fr",
+      "input": "the house white",
+      "expect_rule": "en/word-order/adjective-placement",
+      "expect_suggestion": "white house",
+      "expect_replacement": "the white house"
+    },
+    {
+      "target_language": "en",
+      "transfer_from": "es",
+      "input": "a car red",
+      "expect_rule": "en/word-order/adjective-placement",
+      "expect_suggestion": "red car",
+      "expect_replacement": "a red car"
+    },
+    {
+      "target_language": "en",
+      "transfer_from": "fr",
+      "input": "the dress beautiful",
+      "expect_rule": "en/word-order/adjective-placement",
+      "expect_suggestion": "beautiful dress",
+      "expect_replacement": "the beautiful dress"
+    },
+    {
+      "target_language": "en",
+      "transfer_from": "es",
+      "input": "the dog big",
+      "expect_rule": "en/word-order/adjective-placement",
+      "expect_suggestion": "big dog",
+      "expect_replacement": "the big dog"
+    },
+    {
+      "target_language": "en",
+      "transfer_from": "fr",
+      "input": "the white house",
+      "expect_rule": null
+    },
+    {
+      "target_language": "en",
+      "transfer_from": "es",
+      "input": "a red car",
+      "expect_rule": null
+    },
+    {
+      "target_language": "en",
+      "transfer_from": "fr",
+      "input": "the beautiful dress",
+      "expect_rule": null
+    },
+    {
+      "target_language": "en",
+      "transfer_from": "es",
+      "input": "the big dog",
+      "expect_rule": null
+    }
+  ]
+}

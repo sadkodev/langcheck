@@ -1,0 +1,42 @@
+{
+  "language": "fr",
+  "cases": [
+    {
+      "input": "c'est tres bien",
+      "expect_rule": "fr/spelling/tres",
+      "expect_suggestion": "très"
+    },
+    {
+      "input": "voila la maison",
+      "expect_rule": "fr/spelling/voila",
+      "expect_suggestion": "voilà"
+    },
+    {
+      "input": "il est ete la",
+      "expect_rule": "fr/spelling/ete",
+      "expect_suggestion": "été"
+    },
+    {
+      "input": "le ami est la",
+      "expect_rule": "fr/grammar/elision",
+      "expect_suggestion": "l'ami"
+    },
+    {
+      "input": "je vais a Paris",
+      "expect_rule": "fr/spelling/a-à",
+      "expect_suggestion": "à"
+    },
+    {
+      "input": "c'est très bien",
+      "expect_rule": null
+    },
+    {
+      "input": "l'ami est là",
+      "expect_rule": null
+    },
+    {
+      "input": "il a mange",
+      "expect_rule": null
+    }
+  ]
+}

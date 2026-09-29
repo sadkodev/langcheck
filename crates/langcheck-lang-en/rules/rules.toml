@@ -1,0 +1,11 @@
+# English pack rules.
+#
+# Data-driven rules consumed by langcheck-rules' DSL. Keep this file free of
+# language logic that the DSL cannot express; those go in Rust (`src/lib.rs`).
+
+[[phrase]]
+id = "en/typography/double-space"
+message = "Remove the duplicate space."
+kind = "punctuation"
+from = "  "
+to = " "
