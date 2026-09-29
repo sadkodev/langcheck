@@ -284,6 +284,7 @@ cargo run -p langcheck-cli -- "the car blue"
 cargo run -p langcheck-cli -- --lang fr "c'est tres bien"
 cargo run -p langcheck-cli -- --lang es "el dia esta aqui"
 cargo run -p langcheck-cli -- --format sarif "the car blue"
+cargo run -p langcheck-cli -- -i            # interactive REPL (:help, :lang, :quit)
 just check   # fmt-check + clippy + test
 
 # Optional backends (fetch assets first)

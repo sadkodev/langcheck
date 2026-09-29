@@ -33,6 +33,8 @@ clap = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 anyhow = { workspace = true }
+# Interactive mode. `default-features = false` keeps history in memory only.
+rustyline = { version = "18", default-features = false }
 
 [dev-dependencies]
 jsonschema = { workspace = true }

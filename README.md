@@ -89,6 +89,30 @@ SARIF (for editors / CI):
 lang-check --format sarif --fail-on-issue "the car blue"
 ```
 
+## Interactive mode
+
+```bash
+lang-check -i
+```
+
+```text
+lang-check interactive — languages: en, fr, es; type :help for commands.
+lang-check> the car blue
+# language: en
+   4: car blue     In English, adjectives usually come before the noun they modify. [en/word-order/adjective-placement]
+      -> blue car
+lang-check> :lang fr
+language set to fr (auto-detect off)
+lang-check> c'est tres bien
+# language: fr
+   6: tres         « tres » s'écrit « très ».                   [fr/spelling/tres]
+      -> très
+lang-check> :quit
+```
+
+In-session commands: `:help`, `:lang <code>`, `:lang auto`, `:spell on|off`,
+`:nlprule on|off` (when compiled in), `:quit`. Line history is kept in memory.
+
 ## Design
 
 ```text

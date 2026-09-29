@@ -9,14 +9,19 @@
 //!
 //! # with spell checking
 //! lang-check --spell "teh car"
+//!
+//! # interactive mode (history in memory)
+//! lang-check -i
 //! ```
 
+use std::collections::BTreeMap;
 use std::io::Read;
 use std::process::ExitCode;
 
 use anyhow::{bail, Context, Result};
 use clap::{Parser, ValueEnum};
 
+use langcheck_lang::PackRegistry;
 use langcheck_langs::{all_rules, detector, registry};
 use langcheck_spell::{SpellChecker, WordListSpellChecker};
 use langcore::{Diagnostic, Document, LanguageId, RuleSet};
@@ -43,6 +48,10 @@ struct Cli {
     /// Read the word list to use for spell checking (one word per line).
     #[arg(long, value_name = "FILE")]
     wordlist: Option<String>,
+
+    /// Start an interactive session (read lines until `:quit` / Ctrl-D).
+    #[arg(short = 'i', long)]
+    interactive: bool,
 
     /// Enable the optional nlprule (LanguageTool) grammar backend.
     #[cfg(feature = "nlprule")]
@@ -108,6 +117,215 @@ fn default_assets_dir(language: LanguageId) -> String {
     .into_owned()
 }
 
+/// The result of checking a piece of text.
+struct CheckOutcome {
+    language: LanguageId,
+    document: Document,
+    diagnostics: Vec<Diagnostic>,
+}
+
+/// Long-lived state shared by one-shot and interactive modes.
+struct Session {
+    packs: PackRegistry,
+    rules: RuleSet,
+    format: Format,
+    spell: bool,
+    wordlist: Option<String>,
+    lang_override: Option<LanguageId>,
+    #[cfg(feature = "nlprule")]
+    nlprule: bool,
+    #[cfg(feature = "nlprule")]
+    assets: Option<String>,
+    #[cfg(feature = "hunspell")]
+    hunspell_cache: BTreeMap<String, std::sync::Arc<langcheck_spell::HunspellSpellChecker>>,
+    #[cfg(feature = "nlprule")]
+    nlprule_cache: BTreeMap<String, std::sync::Arc<langcheck_nlprule::NlpruleRule>>,
+    /// Warnings already emitted (e.g. missing dictionary), to avoid repeats.
+    warned: BTreeMap<String, ()>,
+}
+
+impl Session {
+    fn new(cli: &Cli, lang_override: Option<LanguageId>) -> Self {
+        Self {
+            packs: registry(),
+            rules: all_rules(),
+            format: cli.format,
+            spell: cli.spell,
+            wordlist: cli.wordlist.clone(),
+            lang_override,
+            #[cfg(feature = "nlprule")]
+            nlprule: cli.nlprule,
+            #[cfg(feature = "nlprule")]
+            assets: cli.assets.clone(),
+            #[cfg(feature = "hunspell")]
+            hunspell_cache: BTreeMap::new(),
+            #[cfg(feature = "nlprule")]
+            nlprule_cache: BTreeMap::new(),
+            warned: BTreeMap::new(),
+        }
+    }
+
+    /// Parses `--lang`; an invalid code is an error.
+    fn parse_lang(cli: &Cli) -> Result<Option<LanguageId>> {
+        match cli.lang.as_deref() {
+            Some(code) => Ok(Some(
+                code.parse::<LanguageId>().map_err(anyhow::Error::msg)?,
+            )),
+            None => Ok(None),
+        }
+    }
+
+    /// Checks `text`, resolving the language (override or detection).
+    fn check_text(&mut self, text: &str) -> Result<CheckOutcome> {
+        let language = match self.lang_override {
+            Some(language) => language,
+            None => detector()
+                .and_then(|detector| detector.detect(text))
+                .unwrap_or(LanguageId::EN),
+        };
+
+        let document = match self.packs.get(language) {
+            Some(pack) => pack.document(text),
+            None => {
+                bail!(
+                    "no language pack for '{language}'. Supported: {}",
+                    supported_languages(&self.packs)
+                );
+            }
+        };
+
+        let mut diagnostics = self.rules.check(&document);
+
+        #[cfg(feature = "nlprule")]
+        if self.nlprule {
+            if let Some(rule) = self.nlprule_rule(language) {
+                let mut set = RuleSet::new();
+                set.push_shared(rule);
+                diagnostics.extend(set.check(&document));
+            }
+        }
+
+        if self.spell {
+            self.apply_spell(&document, &mut diagnostics)?;
+        }
+
+        diagnostics.sort_by_key(|d| (d.span.start, d.span.end));
+        Ok(CheckOutcome {
+            language,
+            document,
+            diagnostics,
+        })
+    }
+
+    /// Runs the configured spell checker, caching Hunspell dictionaries.
+    fn apply_spell(
+        &mut self,
+        document: &Document,
+        diagnostics: &mut Vec<Diagnostic>,
+    ) -> Result<()> {
+        if let Some(path) = self.wordlist.clone() {
+            let content =
+                std::fs::read_to_string(&path).with_context(|| format!("cannot read {path}"))?;
+            let checker = WordListSpellChecker::from_wordlist_str(document.language, &content);
+            diagnostics.extend(checker.check(document));
+            return Ok(());
+        }
+
+        #[cfg(feature = "hunspell")]
+        {
+            if let Some(checker) = self.hunspell_checker(document.language) {
+                diagnostics.extend(checker.check(document));
+                return Ok(());
+            }
+        }
+
+        let key = format!("spell:{}", document.language.code());
+        if self.warned.insert(key, ()).is_none() {
+            eprintln!(
+                "warning: no Hunspell dictionary for '{}' under packs/lang-{}/lexicon; \
+                 run `scripts/fetch-assets.sh`. Continuing without spell checking.",
+                document.language,
+                document.language.code()
+            );
+        }
+        Ok(())
+    }
+
+    /// Returns the cached Hunspell checker for `language`, if available.
+    #[cfg(feature = "hunspell")]
+    fn hunspell_checker(
+        &mut self,
+        language: LanguageId,
+    ) -> Option<std::sync::Arc<langcheck_spell::HunspellSpellChecker>> {
+        let key = language.code().to_string();
+        if let Some(checker) = self.hunspell_cache.get(&key) {
+            return Some(checker.clone());
+        }
+        let dir = resolve_pack_path(
+            &std::path::Path::new("packs")
+                .join(format!("lang-{}", language.code()))
+                .join("lexicon"),
+        );
+        match langcheck_spell::HunspellSpellChecker::load_from_dir(language, &dir) {
+            Ok(Some(checker)) => {
+                let checker = std::sync::Arc::new(checker);
+                self.hunspell_cache.insert(key, checker.clone());
+                Some(checker)
+            }
+            Ok(None) => None,
+            Err(error) => {
+                eprintln!("warning: {error}");
+                None
+            }
+        }
+    }
+
+    /// Returns the cached nlprule rule for `language`, if available.
+    #[cfg(feature = "nlprule")]
+    fn nlprule_rule(
+        &mut self,
+        language: LanguageId,
+    ) -> Option<std::sync::Arc<langcheck_nlprule::NlpruleRule>> {
+        let key = language.code().to_string();
+        if let Some(rule) = self.nlprule_cache.get(&key) {
+            return Some(rule.clone());
+        }
+        let dir = self
+            .assets
+            .clone()
+            .unwrap_or_else(|| default_assets_dir(language));
+        match langcheck_nlprule::NlpruleRule::load(language, &dir) {
+            Ok(rule) => {
+                let rule = std::sync::Arc::new(rule);
+                self.nlprule_cache.insert(key, rule.clone());
+                Some(rule)
+            }
+            Err(error) => {
+                if self.warned.insert(format!("nlprule:{key}"), ()).is_none() {
+                    eprintln!(
+                        "warning: nlprule unavailable for '{}': {error}. \
+                         Continuing without it.",
+                        language
+                    );
+                }
+                None
+            }
+        }
+    }
+
+    /// Renders an outcome according to the configured format.
+    fn render(&self, outcome: &CheckOutcome) {
+        match self.format {
+            Format::Text => print_text(&outcome.document, &outcome.diagnostics),
+            Format::Json => println!("{}", to_json(outcome.language, &outcome.diagnostics)),
+            Format::Sarif => println!(
+                "{}",
+                to_sarif(&outcome.document.source, &outcome.diagnostics)
+            ),
+        }
+    }
+}
+
 fn main() -> ExitCode {
     let fail_on_issue = std::env::args().any(|arg| arg == "--fail-on-issue");
     match run() {
@@ -127,6 +345,18 @@ fn main() -> ExitCode {
 
 fn run() -> Result<bool> {
     let mut cli = Cli::parse();
+    let lang = Session::parse_lang(&cli)?;
+    let interactive = cli.interactive;
+
+    if interactive {
+        if cli.text.is_some() {
+            eprintln!("warning: ignoring positional text in interactive mode");
+        }
+        cli.text = None;
+        let mut session = Session::new(&cli, lang);
+        run_repl(&mut session)?;
+        return Ok(false);
+    }
 
     let text = match cli.text.take() {
         Some(text) => text,
@@ -139,114 +369,146 @@ fn run() -> Result<bool> {
         }
     };
 
-    let language = match cli.lang.as_deref() {
-        Some(code) => code.parse::<LanguageId>().map_err(anyhow::Error::msg)?,
-        None => detector()
-            .and_then(|detector| detector.detect(&text))
-            .unwrap_or(LanguageId::EN),
-    };
+    let mut session = Session::new(&cli, lang);
+    let outcome = session.check_text(&text)?;
+    session.render(&outcome);
+    Ok(!outcome.diagnostics.is_empty())
+}
 
-    let packs = registry();
-    let document = match packs.get(language) {
-        Some(pack) => pack.document(&text),
-        None => {
-            bail!(
-                "no language pack for '{language}'. Supported: {}",
-                supported_languages(&packs)
-            );
-        }
-    };
-    let rules: RuleSet = all_rules();
-    let mut diagnostics = rules.check(&document);
+/// The interactive read-eval-print loop.
+fn run_repl(session: &mut Session) -> Result<()> {
+    use rustyline::error::ReadlineError;
 
-    #[cfg(feature = "nlprule")]
-    if cli.nlprule {
-        let dir = cli
-            .assets
-            .clone()
-            .unwrap_or_else(|| default_assets_dir(language));
-        match langcheck_nlprule::NlpruleRule::load(language, &dir) {
-            Ok(rule) => {
-                let mut set = RuleSet::new();
-                set.push_boxed(Box::new(rule));
-                diagnostics.extend(set.check(&document));
-            }
-            Err(error) => {
-                eprintln!("warning: nlprule disabled: {error}");
-            }
-        }
-    }
+    let mut editor =
+        rustyline::DefaultEditor::new().context("failed to start interactive editor")?;
+    let languages = supported_languages(&session.packs);
+    println!("lang-check interactive — languages: {languages}; type :help for commands.");
 
-    if cli.spell {
-        #[allow(unused_mut)]
-        let mut used_hunspell = false;
+    loop {
+        match editor.readline("lang-check> ") {
+            Ok(line) => {
+                let trimmed = line.trim();
+                if trimmed.is_empty() {
+                    continue;
+                }
+                let _ = editor.add_history_entry(trimmed);
 
-        #[cfg(feature = "hunspell")]
-        {
-            if cli.wordlist.is_none() {
-                let dir = resolve_pack_path(
-                    &std::path::Path::new("packs")
-                        .join(format!("lang-{}", language.code()))
-                        .join("lexicon"),
-                );
-                if let Ok(Some(checker)) =
-                    langcheck_spell::HunspellSpellChecker::load_from_dir(language, &dir)
-                {
-                    diagnostics.extend(checker.check(&document));
-                    used_hunspell = true;
+                if let Some(command) = trimmed.strip_prefix(':') {
+                    if handle_command(session, command) {
+                        break;
+                    }
+                    continue;
+                }
+
+                match session.check_text(trimmed) {
+                    Ok(outcome) => session.render(&outcome),
+                    Err(error) => eprintln!("error: {error:#}"),
                 }
             }
-        }
-
-        if !used_hunspell && cli.wordlist.is_none() {
-            bail!(
-                "no Hunspell dictionary for '{language}' under packs/lang-{}/lexicon. \
-                 Run `scripts/fetch-assets.sh` or pass --wordlist FILE.",
-                language.code()
-            );
-        }
-
-        if !used_hunspell {
-            let path = cli
-                .wordlist
-                .as_deref()
-                .expect("guarded above: wordlist is Some here");
-            let content =
-                std::fs::read_to_string(path).with_context(|| format!("cannot read {path}"))?;
-            let checker = WordListSpellChecker::from_wordlist_str(language, &content);
-            diagnostics.extend(checker.check(&document));
+            Err(ReadlineError::Interrupted) => continue,
+            Err(ReadlineError::Eof) => break,
+            Err(error) => {
+                eprintln!("input error: {error}");
+                break;
+            }
         }
     }
+    Ok(())
+}
 
-    finish(&cli, &document, language, diagnostics)
+/// Handles a `:command`. Returns `true` when the REPL should exit.
+fn handle_command(session: &mut Session, command: &str) -> bool {
+    let mut parts = command.split_whitespace();
+    let name = parts.next().unwrap_or_default();
+    let argument = parts.next();
+
+    match name {
+        "quit" | "q" | "exit" => return true,
+        "help" | "h" => print_help(),
+        "lang" | "l" => match argument {
+            Some("auto") => {
+                session.lang_override = None;
+                println!("language: auto-detect");
+            }
+            Some(code) => match code.parse::<LanguageId>() {
+                Ok(language) if session.packs.contains(language) => {
+                    session.lang_override = Some(language);
+                    println!("language set to {} (auto-detect off)", language.code());
+                }
+                Ok(_) => println!("no pack for '{}'", code),
+                Err(error) => println!("{error}"),
+            },
+            None => match session.lang_override {
+                Some(language) => println!("language: {}", language.code()),
+                None => println!("language: auto-detect"),
+            },
+        },
+        "spell" | "s" => match argument {
+            Some("on") => {
+                session.spell = true;
+                println!("spell checking: on");
+            }
+            Some("off") => {
+                session.spell = false;
+                println!("spell checking: off");
+            }
+            _ => println!("spell checking: {}", on_off(session.spell)),
+        },
+        "nlprule" | "n" => set_nlprule(session, argument),
+        other => println!("unknown command: :{other} (try :help)"),
+    }
+    false
+}
+
+#[cfg(feature = "nlprule")]
+fn set_nlprule(session: &mut Session, argument: Option<&str>) {
+    match argument {
+        Some("on") => {
+            session.nlprule = true;
+            println!("nlprule: on");
+        }
+        Some("off") => {
+            session.nlprule = false;
+            println!("nlprule: off");
+        }
+        _ => println!("nlprule: {}", on_off(session.nlprule)),
+    }
+}
+
+#[cfg(not(feature = "nlprule"))]
+fn set_nlprule(_session: &mut Session, _argument: Option<&str>) {
+    println!("nlprule is not compiled in (build with --features nlprule)");
+}
+
+fn print_help() {
+    println!(
+        "commands:\n\
+         \x20 :help              show this help\n\
+         \x20 :lang <code>       fix the language (en, fr, es, ...)\n\
+         \x20 :lang auto         detect the language per line\n\
+         \x20 :spell on|off      toggle spell checking\n\
+         \x20 :nlprule on|off    toggle nlprule (if compiled in)\n\
+         \x20 :quit              exit (also Ctrl-D)\n\
+         Any other line is checked and its diagnostics printed."
+    );
+}
+
+fn on_off(enabled: bool) -> &'static str {
+    if enabled {
+        "on"
+    } else {
+        "off"
+    }
 }
 
 /// Comma-separated list of registered language codes.
-fn supported_languages(packs: &langcheck_lang::PackRegistry) -> String {
+fn supported_languages(packs: &PackRegistry) -> String {
     packs
         .packs()
         .iter()
         .map(|pack| pack.id().code().to_string())
         .collect::<Vec<_>>()
         .join(", ")
-}
-
-/// Sorts, prints and returns whether any issue was found.
-fn finish(
-    cli: &Cli,
-    document: &Document,
-    language: LanguageId,
-    mut diagnostics: Vec<Diagnostic>,
-) -> Result<bool> {
-    diagnostics.sort_by_key(|d| (d.span.start, d.span.end));
-
-    match cli.format {
-        Format::Text => print_text(document, &diagnostics),
-        Format::Json => println!("{}", to_json(language, &diagnostics)),
-        Format::Sarif => println!("{}", to_sarif(&document.source, &diagnostics)),
-    }
-
-    Ok(!diagnostics.is_empty())
 }
 
 fn print_text(document: &Document, diagnostics: &[Diagnostic]) {

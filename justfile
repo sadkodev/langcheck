@@ -30,6 +30,10 @@ demo-json:
 demo-spell:
     cargo run -p langcheck-cli -- --spell "teh car"
 
+# Interactive session.
+demo-interactive:
+    cargo run -p langcheck-cli -- -i
+
 # Everything CI runs.
 check: fmt-check lint test
 
