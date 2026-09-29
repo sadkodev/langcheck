@@ -1,0 +1,13 @@
+/target
+**/*.rs.bk
+Cargo.lock.orig
+
+# Downloaded assets (dictionaries, models, compiled rule packs)
+*.bin
+*.onnx
+/packs/*/lexicon/
+/crates/langcheck-cli/data/
+/downloads/
+
+# Benchmarks
+/criterion/

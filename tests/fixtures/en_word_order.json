@@ -1,0 +1,25 @@
+{
+  "language": "en",
+  "cases": [
+    {
+      "input": "the car blue",
+      "expect_rule": "en/word-order/adjective-placement",
+      "expect_suggestion": "blue car",
+      "expect_replacement": "the blue car"
+    },
+    {
+      "input": "a house big",
+      "expect_rule": "en/word-order/adjective-placement",
+      "expect_suggestion": "big house",
+      "expect_replacement": "a big house"
+    },
+    {
+      "input": "the blue car",
+      "expect_rule": null
+    },
+    {
+      "input": "a big house",
+      "expect_rule": null
+    }
+  ]
+}

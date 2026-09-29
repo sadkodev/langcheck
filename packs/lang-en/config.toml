@@ -1,0 +1,15 @@
+schema = 1
+code = "en"
+name = "English"
+status = "active"
+
+# Layers enabled for this language.
+[rules]
+word_order = true
+typography = true
+
+[spell]
+# Backend is a placeholder until a Hunspell dictionary is bundled.
+backend = "wordlist"
+# Path (relative to the pack) where the dictionary will live once added.
+dictionary = "lexicon/en_US.dic"

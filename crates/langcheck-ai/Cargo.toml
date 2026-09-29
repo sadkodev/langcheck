@@ -1,0 +1,18 @@
+[package]
+name = "langcheck-ai"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Optional semantic (AI) layer for langcheck."
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = []
+# Enable once an ONNX runtime / model is wired in.
+onnx = []
+
+[dependencies]
+langcore = { workspace = true }

@@ -1,0 +1,11 @@
+schema = 1
+code = "es"
+name = "Spanish"
+status = "initial"
+
+[rules]
+typography = true
+
+[spell]
+backend = "wordlist"
+dictionary = "lexicon/es.dic"

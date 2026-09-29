@@ -1,0 +1,14 @@
+[package]
+name = "langcheck-rules"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Deterministic rule engine for langcheck (phrases, POS patterns, word order)."
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+langcore = { workspace = true }
+serde = { workspace = true }

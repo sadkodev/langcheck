@@ -1,0 +1,16 @@
+[package]
+name = "langcheck-spell"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Hunspell-compatible spell checking for langcheck."
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+langcore = { workspace = true }
+
+# Planned: Hunspell support via `spellbook` (MPL-2.0) once dictionaries ship.
+# spellbook = { workspace = true }

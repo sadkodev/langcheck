@@ -1,0 +1,56 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/langcore",
+    "crates/langcheck-rules",
+    "crates/langcheck-spell",
+    "crates/langcheck-ai",
+    "crates/langcheck-cli",
+    "crates/langcheck-wasm",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/langcheck/langcheck"
+homepage = "https://github.com/langcheck/langcheck"
+authors = ["langcheck contributors"]
+description = "Fast, modular, offline-first multi-language grammar & spelling checker."
+keywords = ["grammar", "spellcheck", "nlp", "linter", "i18n"]
+categories = ["text-processing", "command-line-utilities"]
+
+[workspace.dependencies]
+# Internal crates
+langcore = { path = "crates/langcore", version = "0.1.0" }
+langcheck-rules = { path = "crates/langcheck-rules", version = "0.1.0" }
+langcheck-spell = { path = "crates/langcheck-spell", version = "0.1.0" }
+langcheck-ai = { path = "crates/langcheck-ai", version = "0.1.0" }
+
+# Shared third-party dependencies
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "1"
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+unicode-segmentation = "1"
+unicode-normalization = "0.1"
+
+# Fast multi-pattern matching (double-array Aho-Corasick).
+daachorse = "1"
+
+# Optional / planned integrations (uncomment when adopted):
+# nlprule = "0.6"
+# spellbook = "0.4"
+# fst = "0.4"
+# rayon = "1"
+# ort = "2"
+
+# Dev
+criterion = { version = "0.5", features = ["html_reports"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

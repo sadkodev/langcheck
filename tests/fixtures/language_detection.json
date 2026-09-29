@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "lang": "en", "input": "the car is blue", "language": "en" },
+    { "lang": "fr", "input": "la voiture est bleue", "language": "fr" },
+    { "lang": "es", "input": "el coche es azul", "language": "es" }
+  ]
+}

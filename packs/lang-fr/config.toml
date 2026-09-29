@@ -1,0 +1,11 @@
+schema = 1
+code = "fr"
+name = "French"
+status = "initial"
+
+[rules]
+typography = true
+
+[spell]
+backend = "wordlist"
+dictionary = "lexicon/fr.dic"

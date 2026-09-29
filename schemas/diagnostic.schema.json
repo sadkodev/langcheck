@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/langcheck/langcheck/schemas/diagnostic.schema.json",
+  "title": "langcheck check result",
+  "description": "The output of the lang-check CLI in JSON format.",
+  "type": "object",
+  "required": ["language", "issues"],
+  "additionalProperties": false,
+  "properties": {
+    "language": {
+      "description": "ISO 639-1 language code used for the check.",
+      "type": "string",
+      "enum": ["en", "fr", "es"]
+    },
+    "issues": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/diagnostic" }
+    }
+  },
+  "$defs": {
+    "diagnostic": {
+      "type": "object",
+      "required": ["rule", "span", "message", "kind", "engine"],
+      "additionalProperties": false,
+      "properties": {
+        "rule": {
+          "description": "Stable rule identifier.",
+          "type": "string",
+          "minLength": 1
+        },
+        "span": {
+          "description": "Byte range in the source text.",
+          "type": "object",
+          "required": ["start", "end"],
+          "additionalProperties": false,
+          "properties": {
+            "start": { "type": "integer", "minimum": 0 },
+            "end": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "message": {
+          "description": "Human-readable explanation.",
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["Spelling", "Punctuation", "Grammar", "WordOrder", "Style", "Semantics"]
+        },
+        "engine": {
+          "type": "string",
+          "enum": ["rules", "spell", "ai"]
+        },
+        "suggestions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["value"],
+            "additionalProperties": false,
+            "properties": {
+              "value": { "type": "string" },
+              "label": { "type": "string" }
+            }
+          }
+        },
+        "replacement": {
+          "description": "Optional whole-text replacement.",
+          "type": "string"
+        }
+      }
+    }
+  }
+}
