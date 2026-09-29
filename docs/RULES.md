@@ -1,48 +1,55 @@
 # Writing rules
 
-langcheck has three ways to express a check, from lightest to heaviest. Prefer the
-lightest form that works.
+langcheck has four ways to express a check, from lightest to heaviest. Prefer the
+lightest form that works. Language-specific rules live in the pack
+(`langcheck-lang-<lang>`), never in the core.
 
-## 1. Phrase rules (lightest)
+## 1. TOML phrase rules (lightest)
 
 Literal, case-insensitive replacement. Best for typography, fixed phrases and
-common misspellings. No POS tagging needed.
+common misspellings. No POS tagging needed. Declared in
+`crates/langcheck-lang-<lang>/rules/rules.toml`:
 
-```rust
-use langcore::LintKind;
-use langcheck_rules::PhraseRule;
-
-PhraseRule::new(
-    "en/typography/double-space",
-    "Remove the duplicate space.",
-    LintKind::Punctuation,
-    "  ",   // from
-    " ",    // to
-)
+```toml
+[[phrase]]
+id = "fr/typography/double-space"
+message = "Supprimez l'espace en trop."
+kind = "punctuation"
+from = "  "
+to = " "
 ```
 
-The language is inferred from the id prefix (`en/`, `fr/`, `es/`).
+## 2. TOML token rules
 
-## 2. POS-pattern rules
+Whole-token replacement. Safe when `from` is never a valid word on its own.
 
-Match a contiguous sequence of [Universal POS] tags and rewrite it.
-
-```rust
-use langcore::{LintKind, Pos};
-use langcheck_rules::{PosPattern, PosPatternRule};
-
-PosPatternRule::new(
-    "en/grammar/det-noun",
-    "Example rule.",
-    LintKind::Grammar,
-    PosPattern::new(vec![Pos::Det, Pos::Noun, Pos::Adj]),
-    |words| Some(format!("{} {}", words[2], words[1])),
-)
+```toml
+[[token]]
+id = "fr/spelling/tres"
+message = "« tres » s'écrit « très »."
+kind = "spelling"
+from = "tres"
+to = "très"
 ```
 
-## 3. Custom `Rule`
+## 3. TOML pattern rules
 
-When neither fits, implement `langcore::Rule`:
+Match a contiguous [Universal POS] sequence and rewrite it. `{0}`, `{1}`, ...
+refer to the matched word texts.
+
+```toml
+[[pattern]]
+id = "en/word-order/adjective-placement"
+message = "Adjectives go before the noun."
+kind = "word-order"
+tags = ["Det", "Noun", "Adj"]
+replace = "{2} {1}"
+```
+
+## 4. Custom `Rule`
+
+When context beyond a POS sequence is needed (élision, homophones, lexicon
+lookups), implement `langcore::Rule` inside the language crate:
 
 ```rust
 use langcore::{Diagnostic, Document, Engine, LanguageId, LintKind, Rule, Span};
@@ -50,8 +57,8 @@ use langcore::{Diagnostic, Document, Engine, LanguageId, LintKind, Rule, Span};
 struct MyRule;
 
 impl Rule for MyRule {
-    fn id(&self) -> &str { "en/custom/my-rule" }
-    fn language(&self) -> LanguageId { LanguageId::En }
+    fn id(&self) -> &str { "fr/grammar/my-rule" }
+    fn language(&self) -> LanguageId { LanguageId::FR }
     fn check(&self, document: &Document) -> Vec<Diagnostic> {
         // Inspect document.tokens / document.source and return diagnostics.
         vec![Diagnostic::new(
@@ -65,12 +72,13 @@ impl Rule for MyRule {
 }
 ```
 
+See `crates/langcheck-lang-fr/src/elision.rs` for a reference implementation.
+
 ## The word-order rule (reference)
 
-`en/word-order/adjective-placement` flags `DET NOUN ADJ` and suggests
-`DET ADJ NOUN`. It is implemented as a custom `Rule` because it consults a
-lexicon (the adjective list) in addition to POS tags. See
-[`crates/langcheck-rules/src/word_order.rs`](../crates/langcheck-rules/src/word_order.rs).
+`WordOrderRule::adjective_before_noun(language, adjectives)` flags
+`DET NOUN ADJ` and suggests `DET ADJ NOUN`. The adjective lexicon is provided by
+the pack (`crates/langcheck-lang-en`).
 
 ```text
 input:  the car blue
@@ -86,21 +94,8 @@ Every rule must have:
 - a **positive** test: text that should be flagged, and the expected suggestion;
 - a **negative** test: text that should **not** be flagged.
 
-```rust
-#[test]
-fn flags_reversed_adjective() {
-    let doc = Document::new("the car blue", LanguageId::En);
-    let diags = english_rules().check(&doc);
-    assert_eq!(diags.len(), 1);
-    assert_eq!(diags[0].suggestions[0].value, "blue car");
-}
-
-#[test]
-fn accepts_correct_order() {
-    let doc = Document::new("the blue car", LanguageId::En);
-    assert!(english_rules().check(&doc).is_empty());
-}
-```
+Add cases to `tests/fixtures/*.json` (shared by pack and CLI tests) or a
+`#[cfg(test)]` module in the rule's crate.
 
 ## Rule id conventions
 
@@ -108,7 +103,7 @@ fn accepts_correct_order() {
 <lang>/<category>/<name>
 ```
 
-- `lang` ∈ `en`, `fr`, `es`
+- `lang` ∈ any registered language code (`en`, `fr`, `es`, ...)
 - `category` ∈ `typography`, `grammar`, `word-order`, `style`, `spelling`
 - `name` is short and stable; changing it is a breaking change.
 

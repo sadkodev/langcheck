@@ -29,15 +29,24 @@ grammar/spelling linter. **Core logic is language-agnostic; languages live in
 
 | Path | Responsibility |
 |---|---|
-| `crates/langcore` | Traits & types: `LanguageId`, `Span`, `Token`, `Pos`, `Document`, `Diagnostic`, `Rule`, `SpellChecker`, `SemanticChecker`. |
-| `crates/langcheck-rules` | Deterministic engine + built-in rules (phrase, POS pattern, word order). |
-| `crates/langcheck-spell` | Hunspell-compatible spell checking. |
+| `crates/langcore` | Traits & types only: `LanguageId` (open id), `Span`, `Token`, `Pos`, `Document`, `Diagnostic`, `Rule`, `SpellChecker`, `LanguageDetector`, `SemanticChecker`. **No language data.** |
+| `crates/langcheck-rules` | Deterministic engine + generic building blocks (phrase, POS pattern, word order) + the TOML rule DSL. **No language data.** |
+| `crates/langcheck-spell` | Hunspell-compatible spell checking (optional `hunspell` feature). |
+| `crates/langcheck-nlprule` | Optional nlprule (LanguageTool) GEC backend (feature `nlprule`). |
+| `crates/langcheck-lang` | `LanguagePack` trait, `PackRegistry`, data-driven rule loading, `lingua` detection. |
+| `crates/langcheck-lang-<lang>` | One crate per language: tagger + rules (Rust and/or TOML). |
+| `crates/langcheck-langs` | Aggregator: all built-in packs, `all_rules()`, `detector()`. |
+| `crates/langcheck-eval` | End-to-end evaluation harness + curated corpus. |
 | `crates/langcheck-ai` | Optional semantic layer (feature-gated, no-op by default). |
 | `crates/langcheck-cli` | The `lang-check` binary. |
 | `crates/langcheck-wasm` | WebAssembly bindings (planned). |
-| `packs/<lang>` | Rules, lexicons and config per language. |
+| `packs/<lang>` | Config, lexicon and detection data per language. |
 | `schemas/diagnostic.schema.json` | Canonical output contract. |
+| `tests/corpus/*.jsonl` | Curated E2E corpus (EN/FR/ES). |
 | `docs/CONTEXT.md` | Research knowledge base & handoff for agents. |
+
+> **Adding a language** = a new `langcheck-lang-<lang>` crate + a `packs/<lang>`
+> pack, registered in `langcheck-langs`. The core is never edited.
 
 ## Build, test, lint
 
@@ -46,6 +55,7 @@ cargo build --workspace
 cargo test  --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all
+cargo run -p langcheck-eval -- --corpus tests/corpus   # E2E report
 ```
 
 With `just`:
@@ -68,19 +78,26 @@ just fmt
 
 ## Adding a language
 
-1. Create `packs/<lang>/` with `rules/`, `lexicon/` and `config.toml`.
-2. Add a `langcheck-lang-<lang>` crate implementing `langcore` traits
-   (`Tokenizer`, `Tagger`) if the default ones are insufficient.
-3. Register the language's `RuleSet` and wire it into the CLI `--lang`.
+1. Create `crates/langcheck-lang-<lang>` with `packs/<lang>/config.toml` and, if
+   data-driven, `<crate>/rules/rules.toml` embedded with `include_str!`.
+2. Implement `langcheck_lang::LanguagePack` (id, tagger, rules). Provide a
+   language-specific `Tagger` when the neutral default is insufficient.
+3. Register the pack in `crates/langcheck-langs` (`registry()`), and add its
+   language to the `lingua` features in `langcheck-lang/Cargo.toml`.
 4. Add fixtures + tests and document the license/provenance of any data.
+
+> Language-specific data (closed-class word lists, adjective lexicons, rule
+> tables) must live in the pack, never in the core.
 
 ## Adding a rule
 
 1. Pick the lightest form:
-   - **`PhraseRule`** for literal (case-insensitive) replacements.
-   - **`PosPatternRule`** for sequences of POS tags.
-   - **Custom `Rule`** only when neither fits.
-2. Place it under the relevant pack / `rules` module.
+   - **TOML `[[phrase]]`** for literal (case-insensitive) replacements.
+   - **TOML `[[token]]`** for whole-token replacements (accents, misspellings).
+   - **TOML `[[pattern]]`** for POS-sequence rewrites (see `docs/RULES.md`).
+   - **Custom `Rule`** only when context is needed (élision, homophones).
+2. Place data rules in the pack's `rules/rules.toml`; custom rules in the
+   language crate.
 3. Add at least one negative test (`allows`-style) plus a positive one.
 4. Do **not** hardcode language specifics in core.
 

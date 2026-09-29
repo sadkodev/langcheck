@@ -74,6 +74,15 @@ lang-check --spell "teh car"
 echo "bonjour  le monde" | lang-check --lang fr
 ```
 
+The optional [nlprule](https://github.com/bminixhofer/nlprule) (LanguageTool)
+grammar backend and Hunspell spell checking are **feature-gated and off by
+default**. Fetch their assets once, then build with the features:
+
+```bash
+scripts/fetch-assets.sh          # EN/ES nlprule binaries + Hunspell dictionaries
+cargo run -p langcheck-cli --features "nlprule hunspell" -- --nlprule --spell "She was not been here"
+```
+
 SARIF (for editors / CI):
 
 ```bash
@@ -94,21 +103,38 @@ Only ambiguous spans reach L4. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md
 | Crate | Purpose |
 |---|---|
 | [`langcore`](crates/langcore) | Core traits & types (no language logic) |
-| [`langcheck-rules`](crates/langcheck-rules) | Deterministic rule engine |
-| [`langcheck-spell`](crates/langcheck-spell) | Hunspell-compatible spell checking |
-| [`langcheck-ai`](crates/langcheck-ai) | Optional semantic layer (feature-gated) |
+| [`langcheck-rules`](crates/langcheck-rules) | Deterministic rule engine + TOML rule DSL |
+| [`langcheck-spell`](crates/langcheck-spell) | Spell checking (word list + optional Hunspell) |
+| [`langcheck-nlprule`](crates/langcheck-nlprule) | Optional nlprule (LanguageTool) GEC backend |
+| [`langcheck-lang`](crates/langcheck-lang) | `LanguagePack` trait, registry, `lingua` detection |
+| [`langcheck-lang-en`](crates/langcheck-lang-en) / `-fr` / `-es` | One crate per language (tagger + rules) |
+| [`langcheck-langs`](crates/langcheck-langs) | Aggregator: all built-in packs |
+| [`langcheck-eval`](crates/langcheck-eval) | End-to-end evaluation harness |
 | [`langcheck-cli`](crates/langcheck-cli) | The `lang-check` binary |
 | [`langcheck-wasm`](crates/langcheck-wasm) | WebAssembly bindings (planned) |
 
-Language rules and lexicons live in [`packs/<lang>`](packs).
+Language rules and lexicons live in [`packs/<lang>`](packs). Adding a language is
+a new `langcheck-lang-<lang>` crate + pack; the core is never edited.
 
 ## Languages
 
 | Language | Spell | Rules | Notes |
 |---|---|---|---|
-| English | ✅ | ✅ | word-order + typography + spell |
-| Spanish | ✅ | 🚧 | spell + typography; `nlprule` planned |
-| French | ✅ | 🚧 | spell + typography; lexicon planned |
+| English | ✅ | ✅ | word-order + typography + optional nlprule/Hunspell |
+| French | ✅ | ✅ | accents + élision, typography, optional Hunspell |
+| Spanish | ✅ | ✅ | accents + typography, optional nlprule/Hunspell |
+
+## Evaluation
+
+```bash
+cargo run -p langcheck-eval -- --corpus tests/corpus            # rules only
+cargo run -p langcheck-eval --features hunspell -- --corpus tests/corpus
+```
+
+Reports precision/recall/F1 per language over the curated corpus in
+`tests/corpus/`, with true positives split between rules and the spell checker.
+
+
 
 ## Development
 

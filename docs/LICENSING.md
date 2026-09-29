@@ -19,10 +19,23 @@ document its own terms and provenance.
 | Original rules (this project) | MIT OR Apache-2.0 | anywhere |
 | Rules derived from LanguageTool | **LGPL-2.1** | `packs/<lang>/` only, with notice |
 | `nlprule` binaries | LGPL-2.1 (code MIT/Apache) | loaded dynamically |
+| `spellbook` (Hunspell engine) | **MPL-2.0** | crate dependency (`langcheck-spell`) |
+| `lingua` (language detection) | **Apache-2.0** | crate dependency (`langcheck-lang`) |
 | Hunspell dictionaries (Dicollecte, SCOWL, ...) | varies (often MPL/LGPL) | `packs/<lang>/lexicon/` |
 | Wiktionary / kaikki | CC BY-SA | data packs, with attribution |
 | OpenLexicon / Remède (`drime.db`) | CC BY-SA 4.0 / GPL-v3 | data packs, with attribution |
 | Universal Dependencies treebanks | CC BY-SA / CC BY | data packs, with attribution |
+
+Concrete sources fetched by `scripts/fetch-assets.sh`:
+
+- **nlprule** `{en,es}_{tokenizer,rules}.bin` — LGPL-2.1, derived from
+  LanguageTool 5.2; isolated under `packs/<lang>/nlprule/` with a `NOTICE`.
+- **en_US Hunspell** — SCOWL (permissive); `packs/lang-en/lexicon/`.
+- **es_ES Hunspell** — GPL-3.0 OR LGPL-3.0 OR MPL-1.1; langcheck uses the
+  **MPL-1.1** option; `packs/lang-es/lexicon/`.
+- **fr_FR Hunspell** (Grammalecte, Olivier R.) — **MPL-2.0**;
+  `packs/lang-fr/lexicon/`.
+- **lingua** — Apache-2.0; a crate dependency only (models for EN/FR/ES).
 
 ## Rules of thumb
 

@@ -78,6 +78,12 @@ Positioning:
   `"He wants you to send him an email."`.
 - **Decision:** langcheck is **nlprule-first** for EN/ES (M1) instead of building
   the tokenizer/POS/rules from scratch. FR must be built separately (M2).
+- **M1 integration (done):** nlprule lives in the optional `langcheck-nlprule`
+  crate behind the `nlprule` feature, using the pure-Rust `regex-fancy` backend
+  (no oniguruma C dependency, so it builds on Windows and wasm32). Assets are
+  fetched by `scripts/fetch-assets.sh` into `packs/<lang>/nlprule/` (LGPL-2.1,
+  git-ignored). `--nlprule` / `--assets` on the CLI; missing assets degrade to a
+  no-op.
 
 ---
 
@@ -247,23 +253,44 @@ LGPL FR rule pack.
 ## 9. Current repo state (baseline)
 
 - Workspace builds, `cargo test --workspace` green, `clippy -D warnings` clean,
-  `cargo fmt --check` clean. MSRV 1.75; toolchain 1.91 verified.
-- Working: `PhraseRule`, `PosPatternRule`, `WordOrderRule`
-  (`en/word-order/adjective-placement`), word-list spell checker, language
-  detection, CLI (text/json/sarif), JSON fixtures.
+  `cargo fmt --check` clean. **MSRV 1.88** (raised from 1.75 by `lingua`'s
+  let-chains and `indexmap`/`hashbrown` 0.17); verified with `cargo +1.88.0`.
+- **Architecture refactor done:** `LanguageId` is now an **open** id (newtype
+  over a code), language data moved out of `langcore`/`langcheck-rules` into
+  per-language crates. New crates: `langcheck-lang` (trait `LanguagePack`,
+  `PackRegistry`, TOML rule DSL, `lingua` detection), `langcheck-lang-{en,fr,es}`,
+  `langcheck-langs` (aggregator), `langcheck-eval` (E2E harness). Adding a
+  language = new crate + pack, no core edit.
+- Rules are **data-driven** (`[[phrase]]`/`[[token]]`/`[[pattern]]` TOML,
+  `include_str!`) plus Rust custom rules for context (FR élision, `a`→`à`).
+- **M1 done (feature-gated):** `langcheck-nlprule` (EN/ES GEC via the `nlprule`
+  feature, `regex-fancy`, LGPL assets from `packs/<lang>/nlprule/`), Hunspell
+  spell checking (`langcheck-spell/hunspell` via `spellbook`), valid SARIF,
+  criterion bench (`crates/langcheck-langs/benches/pipeline.rs`),
+  L1-interference fixtures, `scripts/fetch-assets.sh`.
+- **M2 (FR) started:** Grammalecte FR dictionary (MPL-2.0) + FR accent/élision
+  rules; nlprule does not support French.
+- **E2E:** `cargo run -p langcheck-eval -- --corpus tests/corpus` reports
+  P/R/F1 per language (rules + optional Hunspell).
 - Stubs: `langcheck-ai` (no-op), `langcheck-wasm` (`check_to_json`).
 - **Gotcha fixed:** the tagger must be language-aware, or FR/EN closed-class
   words collide (e.g. French conjunction *car* mis-tagged `car` as `Cconj` in
-  English). See `langcore::BasicTagger::tag(tokens, language)`.
+  English). Each pack now owns its tagger.
 
 ### Command cheatsheet
 
 ```bash
 cargo run -p langcheck-cli -- "the car blue"
-cargo run -p langcheck-cli -- --format json "the car blue"
-cargo run -p langcheck-cli -- --spell "teh car"
-echo "bonjour  le monde" | cargo run -p langcheck-cli -- --lang fr
+cargo run -p langcheck-cli -- --lang fr "c'est tres bien"
+cargo run -p langcheck-cli -- --lang es "el dia esta aqui"
+cargo run -p langcheck-cli -- --format sarif "the car blue"
 just check   # fmt-check + clippy + test
+
+# Optional backends (fetch assets first)
+scripts/fetch-assets.sh
+cargo run -p langcheck-cli --features "nlprule hunspell" -- --nlprule --spell "She was not been here"
+cargo bench -p langcheck-langs -- --test          # L0–L3 smoke
+cargo run -p langcheck-eval -- --corpus tests/corpus   # E2E P/R/F1
 ```
 
 ---
@@ -285,12 +312,13 @@ just check   # fmt-check + clippy + test
 
 ## 11. Suggested next tasks for a new agent
 
-1. **M1**: integrate `nlprule` (EN/ES) behind a `nlprule` feature; map its lints to
-   `langcore::Diagnostic`; keep it optional and license-noticed.
-2. **M1**: adopt `spellbook` + a Hunspell dictionary loader (download script),
-   replacing the placeholder word list.
-3. **M2**: FR tokenizer/POS (UDPipe or own), plus a Remède/drime import tool for
-   FR lexicon (respect CC BY-SA).
-4. **M3**: generalize `WordOrderRule`; add L1-interference fixtures for EN/FR/ES.
-5. **M4**: `SemanticChecker` behind the `onnx` feature, span-scoped.
-6. Add benchmarks (`criterion`) and wire a smoke run into CI.
+1. **M2 follow-up**: FR lexicon import tooling (OpenLexicon / Remède) with
+   provenance; consider Dicollecte instead of Grammalecte if a different license
+   is desired. Consider `udpipe-rs` for a better FR tagger (note MSRV 1.85).
+2. **M3**: generalize `WordOrderRule` to ES; broaden transfer-error rules and
+   expand `tests/fixtures/l1_interference.json` (EN→FR/ES too).
+3. **M4**: `SemanticChecker` behind the `onnx` feature, span-scoped.
+4. **Eval**: grow `tests/corpus/*.jsonl` and make CI assert a minimum F1; add
+   false-positive cases for each language.
+5. **Packaging**: keep `langcheck-langs` as the only crate the CLI depends on
+   for language wiring; add new packs there.

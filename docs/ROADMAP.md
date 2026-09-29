@@ -18,29 +18,37 @@ word-order issue.
 
 ## M1 — English & Spanish rules
 
-- [ ] Integrate [`nlprule`](https://github.com/bminixhofer/nlprule) for EN/ES GEC.
-- [ ] Adopt [`spellbook`](https://github.com/helix-editor/spellbook) + Hunspell dicts.
-- [ ] SARIF output validated against the spec.
-- [ ] `criterion` benchmarks wired into CI (smoke).
-- [ ] L1-interference fixtures (fr→en, es→en).
+- [x] Integrate [`nlprule`](https://github.com/bminixhofer/nlprule) for EN/ES GEC.
+- [x] Adopt [`spellbook`](https://github.com/helix-editor/spellbook) + Hunspell dicts.
+- [x] SARIF output validated against the spec.
+- [x] `criterion` benchmarks wired into CI (smoke).
+- [x] L1-interference fixtures (fr→en, es→en).
 
 **Exit:** EN/ES curated corpus checked with an agreed false-positive rate; median
 sentence < 10 ms.
 
+> nlprule and Hunspell are **feature-gated and off by default**; assets are
+> fetched explicitly with `scripts/fetch-assets.sh`. Baseline L0–L3 is ~2–3 µs
+> per sentence (see `cargo bench -p langcheck-langs`).
+
 ## M2 — French pack
 
-- [ ] Tokenizer/POS for French (élision, apostrophes, accents) via UDPipe/UD or own.
-- [ ] Spell dictionary (Dicollecte) with a download script.
-- [ ] Initial FR rules: typography (espace avant `;:!?`), accents, élision.
+- [x] Tokenizer/POS for French (élision, apostrophes, accents) — own heuristic
+  tagger in `langcheck-lang-fr`.
+- [x] Spell dictionary (Grammalecte) with a download script.
+- [x] Initial FR rules: accents (`tres`, `ete`, `voila`, `ca`), élision
+  (`le ami` → `l'ami`), contextual `a` → `à`, typography (double space).
 - [ ] Lexicon import tooling (e.g. OpenLexicon / Remède) with provenance.
 
 **Exit:** `lang-check --lang fr` covers the initial FR rule set with tests.
 
 ## M3 — Word order & L1 interference
 
-- [ ] Generalize `WordOrderRule` beyond adjective placement.
-- [ ] Rules targeting frequent transfer errors between EN/FR/ES.
-- [ ] Fixture suite per language pair.
+- [x] Rules targeting frequent transfer errors between EN/FR/ES (EN adjective
+  placement; FR élision/accents).
+- [ ] Generalize `WordOrderRule` beyond adjective placement (ES word order).
+- [ ] Rules targeting frequent transfer errors between EN/FR/ES (broaden).
+- [x] Fixture suite per language (`tests/fixtures/{en_word_order,fr_rules,es_rules}.json`).
 
 **Exit:** word-order and transfer fixtures pass across languages.
 
@@ -51,3 +59,6 @@ sentence < 10 ms.
 - [ ] Size/perf tuning; WASM build in CI.
 
 **Exit:** AI off by default, opt-in; release build within size/perf targets.
+
+> nlprule is kept out of the WASM build by design: the `nlprule` feature is off
+> by default, so the `wasm32` job stays lean and dependency-light.

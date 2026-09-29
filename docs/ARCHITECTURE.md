@@ -28,25 +28,35 @@ and always run; the last is optional.
 
 `langcore` is deliberately dependency-light and contains **no language logic**.
 
-- `LanguageId` — `En`, `Fr`, `Es`.
+- `LanguageId` — an **open** identifier wrapping a short code; adding a language
+  never edits the core.
 - `Span` — byte range `[start, end)`.
 - `Token`, `TokenKind`, `Tokenizer`, `SimpleTokenizer`.
-- `Pos` (Universal POS), `Tagger`, `BasicTagger`.
+- `Pos` (Universal POS), `Tagger`, `NoopTagger`.
 - `Document` — source + tokens + tags.
 - `Diagnostic`, `Suggestion`, `LintKind`, `Engine` — the output contract.
-- `Rule`, `RuleSet` — the deterministic rule interface.
-- `SpellChecker`, `SemanticChecker` — optional extension points.
+- `Rule`, `RuleSet` — the deterministic rule interface (rules held behind `Arc`).
+- `SpellChecker`, `LanguageDetector`, `SemanticChecker` — optional extension points.
 
 ## Rule engine (`langcheck-rules`)
 
-Provides two generic building blocks plus concrete built-in rules:
+Language-agnostic building blocks plus a data-driven DSL. **No language data.**
 
-- `PhraseRule` — literal, case-insensitive replacement (typography, fixed phrases).
+- `PhraseRule` — literal, case-insensitive replacement.
 - `PosPatternRule` — matches contiguous sequences of POS tags and rewrites them.
-- `WordOrderRule` — the flagship `DET NOUN ADJ` → `DET ADJ NOUN` rule.
+- `WordOrderRule` — parameterized `DET NOUN ADJ` → `DET ADJ NOUN` rule.
+- `data` module — TOML DSL (`[[phrase]]`, `[[token]]`, `[[pattern]]`).
 
-`english_rules()`, `french_rules()`, `spanish_rules()` and `all_rules()` return
-`RuleSet`s. A `RuleSet` only runs rules whose `language()` matches the document.
+## Language packs (`langcheck-lang` + `langcheck-lang-<lang>`)
+
+- `LanguagePack` — id, tokenizer, tagger, rules, lexicon hint.
+- `PackRegistry` — ordered packs; `rules()` flattens them into one `RuleSet`.
+- `LinguaDetector` — `LanguageDetector` backed by `lingua` (EN/FR/ES models only).
+- Data-driven rules are embedded per pack with `include_str!` and assembled via
+  `langcheck_rules::data::rules_from_toml`.
+
+`langcheck-langs` registers the built-in packs (`EnglishPack`, `FrenchPack`,
+`SpanishPack`) and exposes `registry()`, `all_rules()` and `detector()`.
 
 ## AI layer (`langcheck-ai`)
 
@@ -58,10 +68,18 @@ spans** (unresolved or explicitly requested) to L4. When the feature is off, the
 
 - **Determinism & speed** for the common case (most errors are mechanical).
 - **Explainability**: each diagnostic carries a stable `rule` id and a `span`.
-- **Extensibility**: a new language is a new pack + `RuleSet`, not a core change.
-- **Portability**: no `unsafe`, minimal deps, WASM-ready.
+- **Extensibility**: a new language is a new pack + crate, not a core change.
+- **Portability**: no `unsafe`, minimal deps, WASM-ready (packs + `lingua` build
+  for `wasm32`).
 
 ## Output contract
 
 See [`schemas/diagnostic.schema.json`](../schemas/diagnostic.schema.json). The CLI
-can emit `text`, `json` (this schema) or `sarif` 2.1.0.
+can emit `text`, `json` (this schema) or `sarif` 2.1.0 (validated against
+[`schemas/sarif-2.1.0.json`](../schemas/sarif-2.1.0.json)).
+
+## Evaluation (`langcheck-eval`)
+
+`lang-check-eval --corpus tests/corpus` runs the engine over a curated JSONL
+corpus and reports precision/recall/F1 per language, with true positives split
+between the deterministic rules and the optional spell checker.
