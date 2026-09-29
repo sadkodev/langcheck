@@ -8,3 +8,10 @@
 {"lang":"en","text":"hello world","expect":[]}
 {"lang":"en","text":"teh car is blue","expect":[{"start":0,"end":3,"to":"the"}]}
 {"lang":"en","text":"the car is blue","expect":[]}
+{"lang":"en","text":"doesnt matter","expect":[{"start":0,"end":6,"to":"doesn't"}]}
+{"lang":"en","text":"didnt go","expect":[{"start":0,"end":5,"to":"didn't"}]}
+{"lang":"en","text":"your welcome","expect":[{"start":0,"end":4,"to":"you're"}]}
+{"lang":"en","text":"its raining","expect":[{"start":0,"end":3,"to":"it's"}]}
+{"lang":"en","text":"Wait !","expect":[{"start":4,"end":6,"to":"!"}]}
+{"lang":"en","text":"your car is red","expect":[]}
+{"lang":"en","text":"its tail is long","expect":[]}

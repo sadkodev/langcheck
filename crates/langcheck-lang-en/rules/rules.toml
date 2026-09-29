@@ -9,3 +9,80 @@ message = "Remove the duplicate space."
 kind = "punctuation"
 from = "  "
 to = " "
+
+[[phrase]]
+id = "en/typography/space-before-punct"
+message = "Remove the space before punctuation."
+kind = "punctuation"
+from = " !"
+to = "!"
+
+[[phrase]]
+id = "en/typography/space-before-question"
+message = "Remove the space before '?'."
+kind = "punctuation"
+from = " ?"
+to = "?"
+
+[[phrase]]
+id = "en/typography/space-before-period"
+message = "Remove the space before the period."
+kind = "punctuation"
+from = " ."
+to = "."
+
+[[phrase]]
+id = "en/typography/space-before-comma"
+message = "Remove the space before the comma."
+kind = "punctuation"
+from = " ,"
+to = ","
+
+[[token]]
+id = "en/spelling/doesnt"
+message = "« doesnt » should be « doesn't »."
+kind = "spelling"
+from = "doesnt"
+to = "doesn't"
+
+[[token]]
+id = "en/spelling/didnt"
+message = "« didnt » should be « didn't »."
+kind = "spelling"
+from = "didnt"
+to = "didn't"
+
+[[token]]
+id = "en/spelling/isnt"
+message = "« isnt » should be « isn't »."
+kind = "spelling"
+from = "isnt"
+to = "isn't"
+
+[[token]]
+id = "en/spelling/im"
+message = "« im » should be « I'm »."
+kind = "spelling"
+from = "im"
+to = "I'm"
+
+[[token]]
+id = "en/spelling/ive"
+message = "« ive » should be « I've »."
+kind = "spelling"
+from = "ive"
+to = "I've"
+
+[[token]]
+id = "en/spelling/youre"
+message = "« youre » should be « you're »."
+kind = "spelling"
+from = "youre"
+to = "you're"
+
+[[token]]
+id = "en/spelling/dont"
+message = "« dont » should be « don't »."
+kind = "spelling"
+from = "dont"
+to = "don't"

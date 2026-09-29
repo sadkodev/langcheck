@@ -2,6 +2,7 @@
 
 #![forbid(unsafe_code)]
 
+mod homophones;
 mod tagger;
 
 use langcheck_lang::{embedded_rules, LanguagePack};
@@ -88,6 +89,7 @@ impl EnglishPack {
             LanguageId::EN,
             ADJECTIVES.iter().copied(),
         ));
+        rules.push(homophones::EnglishHomophones);
         Self {
             tagger: EnglishTagger,
             rules,

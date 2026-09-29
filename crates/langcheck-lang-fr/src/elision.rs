@@ -9,8 +9,69 @@ use langcore::{Diagnostic, Document, Engine, LanguageId, LintKind, Pos, Rule, Sp
 /// that starts with a vowel or a mute `h`.
 const ELIDING: &[&str] = &["le", "la", "je", "me", "te", "se", "de", "ne", "que"];
 
+/// Common words beginning with an **aspirated h** (`h aspiré`), which blocks
+/// élision: *le handicap*, *le héros*, *la hache*. This is a curated subset of
+/// the frequent ones; it can be extended as data.
+const H_ASPIREE: &[&str] = &[
+    "hache",
+    "hachis",
+    "hagard",
+    "haie",
+    "haine",
+    "haïr",
+    "hall",
+    "halle",
+    "halte",
+    "hamac",
+    "hameau",
+    "hanche",
+    "handicap",
+    "hangar",
+    "hanneton",
+    "hanter",
+    "harcèlement",
+    "hardi",
+    "hareng",
+    "hargne",
+    "haricot",
+    "harnais",
+    "harpe",
+    "hasard",
+    "hâte",
+    "hausse",
+    "haut",
+    "havane",
+    "havre",
+    "hennir",
+    "hérisson",
+    "hernie",
+    "héros",
+    "hêtre",
+    "heurter",
+    "hibou",
+    "hideur",
+    "hiérarchie",
+    "hocher",
+    "hockey",
+    "hollandais",
+    "homard",
+    "honte",
+    "hoquet",
+    "horde",
+    "hors",
+    "houe",
+    "houille",
+    "houle",
+    "housse",
+    "hublot",
+    "huer",
+    "huit",
+    "hurler",
+    "hutte",
+];
+
 const VOWELS: &[char] = &[
-    'a', 'e', 'i', 'o', 'u', 'â', 'ê', 'î', 'ô', 'û', 'é', 'è', 'à', 'ù',
+    'a', 'e', 'i', 'o', 'u', 'y', 'â', 'ê', 'î', 'ô', 'û', 'é', 'è', 'à', 'ù', 'ë', 'ï', 'ü',
 ];
 
 fn elided_form(word: &str) -> Option<&'static str> {
@@ -27,11 +88,16 @@ fn elided_form(word: &str) -> Option<&'static str> {
     })
 }
 
+/// Whether `token` starts with a vowel or a **mute** `h` (so élision applies).
 fn starts_with_vowel_or_mute_h(token: &str) -> bool {
-    let mut chars = token.chars();
+    let lower = token.to_lowercase();
+    let mut chars = lower.chars();
     match chars.next() {
-        Some(ch) if VOWELS.contains(&ch.to_ascii_lowercase()) => true,
-        Some('h') | Some('H') => true,
+        Some(ch) if VOWELS.contains(&ch) => true,
+        Some('h') => {
+            // Aspirated h blocks élision.
+            !H_ASPIREE.contains(&lower.as_str())
+        }
         _ => false,
     }
 }

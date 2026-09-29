@@ -17,11 +17,17 @@
 | `fr/spelling/voila` | Spelling | `voila` → `voilà` |
 | `fr/spelling/ca` | Spelling | `ca` → `ça` |
 | `fr/spelling/a-à` | Spelling | `a Paris` → `à Paris` |
-| `fr/grammar/elision` | Grammar | `le ami` → `l'ami` |
+| `fr/grammar/elision` | Grammar | `le ami` → `l'ami` (not before aspirated h) |
+| `fr/grammar/et-est` | Grammar | `il et parti` → `il est parti` |
+| `fr/grammar/ses-cest` | Grammar | `ses bon` → `c'est bon` |
+| `fr/grammar/son-sont` | Grammar | `son partis` → `sont partis` |
+| `fr/grammar/ou-où` | Grammar | `ou vas-tu` → `où vas-tu` |
+| `fr/typography/space-before-punctuation` | Punctuation | `Bonjour!` → `Bonjour !` (NNBSP) |
 | `fr/typography/double-space` | Punctuation | `a  b` → `a b` |
 
 Rule data lives in `crates/langcheck-lang-fr/rules/rules.toml`; contextual rules
-(élision, `a`→`à`) live in `crates/langcheck-lang-fr/src/elision.rs`.
+(élision, accents, homophones, typography) live in
+`crates/langcheck-lang-fr/src/{elision,homophones,typography}.rs`.
 
 ## Optional assets (M2)
 

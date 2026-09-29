@@ -37,6 +37,29 @@
     {
       "input": "il a mange",
       "expect_rule": null
+    },
+    {
+      "input": "il et parti",
+      "expect_rule": "fr/grammar/et-est",
+      "expect_suggestion": "est"
+    },
+    {
+      "input": "ses bon",
+      "expect_rule": "fr/grammar/ses-cest",
+      "expect_suggestion": "c'est"
+    },
+    {
+      "input": "ou vas-tu",
+      "expect_rule": "fr/grammar/ou-où",
+      "expect_suggestion": "où"
+    },
+    {
+      "input": "le handicap est dur",
+      "expect_rule": null
+    },
+    {
+      "input": "lui et moi",
+      "expect_rule": null
     }
   ]
 }

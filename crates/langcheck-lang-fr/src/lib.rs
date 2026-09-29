@@ -13,7 +13,9 @@
 #![forbid(unsafe_code)]
 
 mod elision;
+mod homophones;
 mod tagger;
+mod typography;
 
 use langcheck_lang::{embedded_rules, LanguagePack};
 use langcore::{LanguageId, RuleSet, Tagger};
@@ -34,6 +36,11 @@ impl FrenchPack {
         let mut rules = embedded_rules(LanguageId::FR, RULES_TOML);
         rules.push(elision::ElisionRule::new());
         rules.push(elision::ContextualAccentRule::a_to_a_grave());
+        rules.push(homophones::EtToEst);
+        rules.push(homophones::SesToCest);
+        rules.push(homophones::SonToSont);
+        rules.push(homophones::OuToOu);
+        rules.push(typography::FrenchTypographyRule);
         Self {
             tagger: FrenchTagger,
             rules,
@@ -96,6 +103,24 @@ mod tests {
         let pack = FrenchPack::new();
         let diags = pack.rules().check(&pack.document("l'ami est là"));
         assert!(diags.is_empty(), "unexpected: {diags:?}");
+    }
+
+    #[test]
+    fn does_not_elide_before_aspirated_h() {
+        let pack = FrenchPack::new();
+        for text in ["le handicap est dur", "le héros est là", "la hache coupe"] {
+            let diags = pack.rules().check(&pack.document(text));
+            assert!(
+                diags.iter().all(|d| d.rule != "fr/grammar/elision"),
+                "élision should not fire for {text:?}: {diags:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn elides_before_mute_h() {
+        let pack = FrenchPack::new();
+        assert!(suggestions(&pack, "le hôtel est grand").contains(&"l'hôtel".to_string()));
     }
 
     #[test]

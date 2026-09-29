@@ -12,6 +12,10 @@
       "type": "string",
       "enum": ["en", "fr", "es"]
     },
+    "uncertain": {
+      "description": "True when the language was auto-detected with low confidence.",
+      "type": "boolean"
+    },
     "issues": {
       "type": "array",
       "items": { "$ref": "#/$defs/diagnostic" }

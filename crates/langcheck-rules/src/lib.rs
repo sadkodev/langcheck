@@ -25,11 +25,13 @@
 #![forbid(unsafe_code)]
 
 pub mod data;
+pub mod dedup;
 
 mod phrase;
 mod pos_pattern;
 mod word_order;
 
+pub use dedup::dedup_diagnostics;
 pub use phrase::PhraseRule;
 pub use pos_pattern::{PosPattern, PosPatternRule, Rewrite};
 pub use word_order::WordOrderRule;

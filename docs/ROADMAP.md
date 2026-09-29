@@ -37,7 +37,8 @@ sentence < 10 ms.
   tagger in `langcheck-lang-fr`.
 - [x] Spell dictionary (Grammalecte) with a download script.
 - [x] Initial FR rules: accents (`tres`, `ete`, `voila`, `ca`), élision
-  (`le ami` → `l'ami`), contextual `a` → `à`, typography (double space).
+  (`le ami` → `l'ami`, aspirated-h aware), contextual `a` → `à`, homophones
+  (`et/est`, `ses/c'est`, `son/sont`, `ou/où`), typography (NBSP before `;:!?`).
 - [ ] Lexicon import tooling (e.g. OpenLexicon / Remède) with provenance.
 
 **Exit:** `lang-check --lang fr` covers the initial FR rule set with tests.
@@ -45,10 +46,11 @@ sentence < 10 ms.
 ## M3 — Word order & L1 interference
 
 - [x] Rules targeting frequent transfer errors between EN/FR/ES (EN adjective
-  placement; FR élision/accents).
+  placement; EN contractions/homophones; FR élision/accents/homophones).
 - [ ] Generalize `WordOrderRule` beyond adjective placement (ES word order).
-- [ ] Rules targeting frequent transfer errors between EN/FR/ES (broaden).
 - [x] Fixture suite per language (`tests/fixtures/{en_word_order,fr_rules,es_rules}.json`).
+- [x] Evaluation harness with `--min-f1` gate (`langcheck-eval`), corpus in
+  `tests/corpus/`.
 
 **Exit:** word-order and transfer fixtures pass across languages.
 

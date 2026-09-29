@@ -42,6 +42,14 @@ pub const fn is_available() -> bool {
     cfg!(feature = "nlprule")
 }
 
+/// Whether nlprule ships rules for `lang`.
+///
+/// Upstream supports English and Spanish; other languages (e.g. French) have no
+/// binaries, so callers should skip loading instead of reporting an error.
+pub fn supports(lang: LanguageId) -> bool {
+    matches!(lang.code(), "en" | "es")
+}
+
 /// Canonical asset file name for a language (`en_tokenizer.bin`, ...).
 pub fn tokenizer_file(lang: LanguageId) -> String {
     format!("{}_tokenizer.bin", lang.code())

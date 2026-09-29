@@ -11,3 +11,14 @@
 {"lang":"fr","text":"le chat  dort","expect":[{"start":7,"end":9,"to":" "}]}
 {"lang":"fr","text":"la couleur de l'amour est belle","expect":[]}
 {"lang":"fr","text":"la ville de Pariss est belle","expect":[{"start":12,"end":18,"to":"Paris"}]}
+{"lang":"fr","text":"il et parti","expect":[{"start":3,"end":5,"to":"est"}]}
+{"lang":"fr","text":"ses bon","expect":[{"start":0,"end":3,"to":"c'est"}]}
+{"lang":"fr","text":"ou vas-tu","expect":[{"start":0,"end":2,"to":"où"}]}
+{"lang":"fr","text":"son partis","expect":[{"start":0,"end":3,"to":"sont"}]}
+{"lang":"fr","text":"Bonjour!","expect":[{"start":7,"end":7,"to":"\u202f"}]}
+{"lang":"fr","text":"Bonjour\u202f!","expect":[]}
+{"lang":"fr","text":"lui et moi","expect":[]}
+{"lang":"fr","text":"ses amis","expect":[]}
+{"lang":"fr","text":"pommes ou poires","expect":[]}
+{"lang":"fr","text":"le handicap est dur","expect":[]}
+{"lang":"fr","text":"le héros est là","expect":[]}

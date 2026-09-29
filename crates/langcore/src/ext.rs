@@ -25,6 +25,13 @@ pub trait SpellChecker: Send + Sync {
 pub trait LanguageDetector: Send + Sync {
     /// Returns the most likely language of `text`, or `None` if undetermined.
     fn detect(&self, text: &str) -> Option<LanguageId>;
+
+    /// Like [`LanguageDetector::detect`], but also returns a confidence in
+    /// `[0.0, 1.0]`. The default delegates to [`LanguageDetector::detect`] with
+    /// a confidence of `1.0`.
+    fn detect_with_confidence(&self, text: &str) -> Option<(LanguageId, f64)> {
+        self.detect(text).map(|language| (language, 1.0))
+    }
 }
 
 /// The optional semantic layer (L4).

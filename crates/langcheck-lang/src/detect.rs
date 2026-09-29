@@ -31,6 +31,14 @@ impl LanguageDetector for LinguaDetector {
     fn detect(&self, text: &str) -> Option<LanguageId> {
         self.detector.detect_language_of(text).and_then(from_lingua)
     }
+
+    fn detect_with_confidence(&self, text: &str) -> Option<(LanguageId, f64)> {
+        let values = self.detector.compute_language_confidence_values(text);
+        values
+            .into_iter()
+            .next()
+            .and_then(|(language, confidence)| from_lingua(language).map(|id| (id, confidence)))
+    }
 }
 
 fn to_lingua(id: LanguageId) -> Option<lingua::Language> {

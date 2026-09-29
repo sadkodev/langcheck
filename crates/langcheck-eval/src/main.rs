@@ -97,6 +97,7 @@ impl Counts {
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().collect();
     let corpus = parse_corpus_arg(&args)?;
+    let min_f1 = parse_min_f1(&args);
 
     let packs = registry();
     let rules: RuleSet = all_rules();
@@ -134,8 +135,8 @@ fn main() -> Result<()> {
                 }
             }
 
+            langcheck_rules::dedup_diagnostics(&mut diagnostics);
             let counts = score_case(&diagnostics, &case.expect);
-
             per_language
                 .entry(case.lang.clone())
                 .or_default()
@@ -146,7 +147,52 @@ fn main() -> Result<()> {
     }
 
     print_report(&per_language, &totals, case_count);
-    Ok(())
+    enforce_min_f1(min_f1, &per_language, &totals)
+}
+
+/// Enforces `--min-f1`, returning an error when any language (or the micro
+/// total) falls below the threshold.
+fn enforce_min_f1(
+    min_f1: Option<f64>,
+    per_language: &BTreeMap<String, Counts>,
+    totals: &Counts,
+) -> Result<()> {
+    let Some(threshold) = min_f1 else {
+        return Ok(());
+    };
+
+    let mut failures = Vec::new();
+    for (lang, counts) in per_language {
+        if counts.f1() + f64::EPSILON < threshold {
+            failures.push(format!("{lang}: F1={:.3}", counts.f1()));
+        }
+    }
+    if totals.f1() + f64::EPSILON < threshold {
+        failures.push(format!("TOTAL: F1={:.3}", totals.f1()));
+    }
+
+    if failures.is_empty() {
+        Ok(())
+    } else {
+        anyhow::bail!(
+            "F1 below the minimum of {threshold:.3}: {}",
+            failures.join(", ")
+        )
+    }
+}
+
+/// Reads `--min-f1 <value>` from the arguments.
+fn parse_min_f1(args: &[String]) -> Option<f64> {
+    let mut iter = args.iter().skip(1);
+    while let Some(arg) = iter.next() {
+        if arg == "--min-f1" {
+            return iter.next().and_then(|value| value.parse().ok());
+        }
+        if let Some(value) = arg.strip_prefix("--min-f1=") {
+            return value.parse().ok();
+        }
+    }
+    None
 }
 
 /// Resolves a `packs/...` path relative to the cwd, then to the crate.

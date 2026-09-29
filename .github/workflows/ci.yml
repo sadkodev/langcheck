@@ -35,7 +35,7 @@ jobs:
       - name: Bench (smoke)
         run: cargo bench -p langcheck-langs -- --test
       - name: Eval (rules only)
-        run: cargo run -p langcheck-eval -- --corpus tests/corpus
+        run: cargo run -p langcheck-eval -- --corpus tests/corpus --min-f1 0.85
 
   msrv:
     name: MSRV (1.88)

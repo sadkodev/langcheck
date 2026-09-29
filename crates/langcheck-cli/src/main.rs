@@ -120,9 +120,14 @@ fn default_assets_dir(language: LanguageId) -> String {
 /// The result of checking a piece of text.
 struct CheckOutcome {
     language: LanguageId,
+    /// Whether the auto-detected language was low-confidence.
+    uncertain: bool,
     document: Document,
     diagnostics: Vec<Diagnostic>,
 }
+
+/// Confidence below which the auto-detected language is flagged as uncertain.
+const UNCERTAIN_THRESHOLD: f64 = 0.35;
 
 /// Long-lived state shared by one-shot and interactive modes.
 struct Session {
@@ -177,11 +182,16 @@ impl Session {
 
     /// Checks `text`, resolving the language (override or detection).
     fn check_text(&mut self, text: &str) -> Result<CheckOutcome> {
+        let mut uncertain = false;
         let language = match self.lang_override {
             Some(language) => language,
-            None => detector()
-                .and_then(|detector| detector.detect(text))
-                .unwrap_or(LanguageId::EN),
+            None => match detector().and_then(|detector| detector.detect_with_confidence(text)) {
+                Some((language, confidence)) => {
+                    uncertain = confidence < UNCERTAIN_THRESHOLD;
+                    language
+                }
+                None => LanguageId::EN,
+            },
         };
 
         let document = match self.packs.get(language) {
@@ -209,9 +219,11 @@ impl Session {
             self.apply_spell(&document, &mut diagnostics)?;
         }
 
+        langcheck_rules::dedup_diagnostics(&mut diagnostics);
         diagnostics.sort_by_key(|d| (d.span.start, d.span.end));
         Ok(CheckOutcome {
             language,
+            uncertain,
             document,
             diagnostics,
         })
@@ -303,6 +315,10 @@ impl Session {
         if let Some(rule) = self.nlprule_cache.get(&key) {
             return Some(rule.clone());
         }
+        // nlprule ships no rules for some languages (e.g. French): skip quietly.
+        if !langcheck_nlprule::supports(language) {
+            return None;
+        }
         let dir = self
             .assets
             .clone()
@@ -329,8 +345,11 @@ impl Session {
     /// Renders an outcome according to the configured format.
     fn render(&self, outcome: &CheckOutcome) {
         match self.format {
-            Format::Text => print_text(&outcome.document, &outcome.diagnostics),
-            Format::Json => println!("{}", to_json(outcome.language, &outcome.diagnostics)),
+            Format::Text => print_text(outcome),
+            Format::Json => println!(
+                "{}",
+                to_json(outcome.language, outcome.uncertain, &outcome.diagnostics)
+            ),
             Format::Sarif => println!(
                 "{}",
                 to_sarif(&outcome.document.source, &outcome.diagnostics)
@@ -522,13 +541,17 @@ fn backend_status(session: &Session) -> String {
     };
 
     #[cfg(feature = "nlprule")]
-    let nlprule = if session.nlprule { "on" } else { "off" };
+    let nlprule = if session.nlprule {
+        "on (en, es)"
+    } else {
+        "off"
+    };
     #[cfg(not(feature = "nlprule"))]
     let nlprule = "off (not compiled)";
 
     format!(
         "backends: rules=on spell={spell} nlprule={nlprule}\n\
-         features: hunspell={} nlprule={}",
+         features: hunspell={} nlprule={} (nlprule covers en, es; fr unsupported)",
         cfg!(feature = "hunspell"),
         cfg!(feature = "nlprule"),
     )
@@ -566,8 +589,17 @@ fn supported_languages(packs: &PackRegistry) -> String {
         .join(", ")
 }
 
-fn print_text(document: &Document, diagnostics: &[Diagnostic]) {
-    println!("# language: {}", document.language);
+fn print_text(outcome: &CheckOutcome) {
+    let document = &outcome.document;
+    let diagnostics = &outcome.diagnostics;
+    if outcome.uncertain {
+        println!(
+            "# language: {} (uncertain; use --lang to override)",
+            document.language
+        );
+    } else {
+        println!("# language: {}", document.language);
+    }
     if diagnostics.is_empty() {
         println!("No issues found.");
         return;
@@ -579,15 +611,27 @@ fn print_text(document: &Document, diagnostics: &[Diagnostic]) {
             diagnostic.span.start, snippet, diagnostic.message, diagnostic.rule,
         );
         if let Some(suggestion) = diagnostic.suggestions.first() {
-            println!("      -> {}", suggestion.value);
+            println!("      -> {}", display_suggestion(&suggestion.value));
         }
     }
     println!("\n{} issue(s) found.", diagnostics.len());
 }
 
-fn to_json(language: LanguageId, diagnostics: &[Diagnostic]) -> String {
+/// Renders a suggestion, making whitespace-only values visible.
+fn display_suggestion(value: &str) -> String {
+    if value.is_empty() {
+        return "(delete)".to_string();
+    }
+    if value.chars().all(char::is_whitespace) {
+        return format!("\"{value}\"");
+    }
+    value.to_string()
+}
+
+fn to_json(language: LanguageId, uncertain: bool, diagnostics: &[Diagnostic]) -> String {
     let payload = serde_json::json!({
         "language": language.code(),
+        "uncertain": uncertain,
         "issues": diagnostics,
     });
     serde_json::to_string_pretty(&payload).expect("diagnostics are serializable")
